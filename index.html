@@ -215,7 +215,6 @@
     <script>
         let currentLang = 'id';
 
-        // Daftar Scene yang bisa dibuka bertahap & disimpan di localStorage
         const SCENE_STAGES = [
             { id: 'kos', nameId: '1. Awal Game (Kamar Kos)', nameEn: '1. Start Game (Boarding Room)' },
             { id: 'depan_kantor', nameId: '2. Depan Kantor', nameEn: '2. Outside Office' },
@@ -493,9 +492,6 @@
             }, 1100);
         }
 
-        // ==========================================
-        // MENU NAVIGATION & SCENE LAUNCHER
-        // ==========================================
         function resetGameVars() {
             missionStep = 0;
             isHoldingBox = false;
@@ -595,9 +591,6 @@
             startNewGame();
         }
 
-        // ==========================================
-        // SCENE 1: KAMAR KOS (AWAL GAME)
-        // ==========================================
         function loadScene1_Kos(isBadEndingWakeup = false) {
             currentSceneName = 'Kamar Kos';
             unlockStage('kos');
@@ -651,7 +644,6 @@
                     { speaker: "Arif (MC)", text: "Mandi dulu ah di kamar mandi sebelah kanan biar seger." }
                 ]);
             } else {
-                // BAD ENDING WAKEUP DENGAN HP 3D DI TANGAN
                 camera.position.set(-2.3, 1.45, -2.8);
                 rotationY = -Math.PI / 2;
                 rotationX = -0.15;
@@ -681,9 +673,6 @@
             }
         }
 
-        // ==========================================
-        // SCENE 2: DEPAN KANTOR (LUAR GEDUNG)
-        // ==========================================
         function loadScene2_LuarGedung(isNight = false) {
             currentSceneName = 'Depan Kantor';
             unlockStage('depan_kantor');
@@ -747,9 +736,6 @@
             }
         }
 
-        // ==========================================
-        // SCENE 3: DALAM GEDUNG (LOBI UTUH + RESEPSIONIS 3D FBX)
-        // ==========================================
         function loadScene3_DalamGedung(spawnFrom = "entrance") {
             currentSceneName = 'Dalam Gedung';
             if (missionStep >= 5) {
@@ -789,16 +775,13 @@
             const stairBlock = createBox(2.9, 5, 0.2, 0x27272a, -7.2, 2.5, -10.2, "tangga_kunci", true, "Tangga (Terkunci)");
             interactables.push(stairBlock);
 
-            // Meja Resepsionis
             createBox(4.5, 1.1, 1.3, 0x3b2f2f, 0, 0.55, -3.5, "", true);
 
             if (missionStep < 8) {
-                // Collider interaksi resepsionis
                 const npcCollider = createBox(1.0, 2.0, 1.0, 0xffffff, 0, 1.0, -4.3, "resepsionis", false, "Resepsionis");
                 npcCollider.visible = false;
                 interactables.push(npcCollider);
 
-                // Muat Model 3D Resepsionis (res.fbx + tekstur res.png) dari GitHub
                 if (typeof THREE.FBXLoader !== 'undefined') {
                     const texLoader = new THREE.TextureLoader();
                     const resTexture = texLoader.load('res.png');
@@ -811,11 +794,21 @@
                                     map: resTexture,
                                     roughness: 0.8
                                 });
+                                child.frustumCulled = false;
                             }
                         });
-                        // Skala standar model FBX manusia agar pas berdiri di belakang meja
-                        model.scale.set(0.011, 0.011, 0.011);
-                        model.position.set(0, 0, -4.35);
+                        
+                        // AUTO-SCALE AGAR TINGGI MODEL PERSIS 1.75 METER
+                        const box = new THREE.Box3().setFromObject(model);
+                        const size = new THREE.Vector3();
+                        box.getSize(size);
+                        const targetHeight = 1.75;
+                        const autoScale = size.y > 0 ? (targetHeight / size.y) : 1;
+                        model.scale.set(autoScale, autoScale, autoScale);
+
+                        const scaledBox = new THREE.Box3().setFromObject(model);
+                        model.position.set(0, -scaledBox.min.y, -4.35);
+
                         currentRoomGroup.add(model);
                     }, undefined, (err) => {
                         console.warn("Gagal memuat res.fbx, memakai model cadangan:", err);
@@ -896,9 +889,6 @@
             }
         }
 
-        // ==========================================
-        // SCENE 4: DALAM GUDANG
-        // ==========================================
         function loadScene4_Gudang() {
             currentSceneName = 'Dalam Gudang';
             unlockStage('dalam_gudang');
@@ -935,7 +925,6 @@
             createOpenRack(1.1, 2.5, 4.5, -4.8, -1.5, true);
             createOpenRack(1.1, 2.5, 4.5, 4.8, -1.5, true);
 
-            // Alat Pel Realistis di Pojok
             const mopGroup = new THREE.Group();
             mopGroup.position.set(-5.1, 0, -5.1);
             mopGroup.name = "alat_pel";
@@ -979,9 +968,6 @@
             ]);
         }
 
-        // ==========================================
-        // DETEKSI CROSSHAIR
-        // ==========================================
         function updateCrosshairTarget() {
             if (isEnding || isPaused || !isGameStarted || isCleaningAnim) return;
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
@@ -1005,9 +991,6 @@
             }
         }
 
-        // ==========================================
-        // TOMBOL AKSI & LOGIKA UTAMA
-        // ==========================================
         const btnInteract = document.getElementById('btnInteract');
 
         function handleInteractAction() {
@@ -1038,7 +1021,6 @@
 
             const name = closestObj.name;
 
-            // --- SCENE 1: KOS ---
             if (currentSceneName === 'Kamar Kos') {
                 if (name === "kamar_mandi" && missionStep === 0) {
                     fadeTransition(() => {
@@ -1056,7 +1038,6 @@
                     fadeTransition(() => { loadScene2_LuarGedung(false); });
                 }
             }
-            // --- SCENE 2: LUAR GEDUNG ---
             else if (currentSceneName === 'Depan Kantor') {
                 if (name === "masuk_gedung") {
                     fadeTransition(() => { loadScene3_DalamGedung("entrance"); });
@@ -1078,7 +1059,6 @@
                     }
                 }
             }
-            // --- SCENE 3: DALAM GEDUNG ---
             else if (currentSceneName === 'Dalam Gedung') {
                 if (name === "resepsionis") {
                     startDialog([{ speaker: "Resepsionis", text: "Gudangnya ada di ujung lorong sebelah kanan, Mas Arif." }]);
@@ -1093,7 +1073,6 @@
                         startDialog([{ speaker: "Arif (MC)", text: "Gudang sudah dirapikan tadi." }]);
                     }
                 }
-                // NGEPEL NODA (ANIMASI SAPU KIRI-KANAN 2 DETIK)
                 else if (name === "noda_lantai" && missionStep === 5) {
                     isCleaningAnim = true;
                     targetLabel.style.display = 'none';
@@ -1126,7 +1105,6 @@
                     }
                     animateMopSweep();
                 }
-                // Simpan Alat Pel
                 else if (name === "tempat_pel") {
                     if (missionStep === 5) {
                         startDialog([{ speaker: "Arif (MC)", text: "Noda di lantai lobi & lorong belum semuanya dibersihkan!" }]);
@@ -1139,7 +1117,6 @@
                         startDialog([{ speaker: "Arif (MC)", text: "Tempat penyimpanan alat kebersihan." }]);
                     }
                 }
-                // Ambil Sampah dari Tempat Sampah Kecil
                 else if (name === "tempat_sampah_kecil") {
                     if (missionStep === 7) {
                         hasTrashBag = true;
@@ -1151,7 +1128,6 @@
                         startDialog([{ speaker: "Arif (MC)", text: "Tempat sampah kecil di samping pintu keluar lobi." }]);
                     }
                 }
-                // Pintu Keluar Gedung
                 else if (name === "pintu_keluar_gedung") {
                     if (missionStep === 6 || missionStep === 7) {
                         fadeTransition(() => {
@@ -1171,7 +1147,6 @@
                         startDialog([{ speaker: "Arif (MC)", text: "Kerjaan hari ini belum selesai, belum waktunya pulang." }]);
                     }
                 }
-                // Surat di Meja Resepsionis
                 else if (name === "surat_meja" && missionStep === 9) {
                     startDialog([
                         { speaker: "Catatan di Meja", text: "'Untuk Arif (OB Baru): Kerja bagus hari ini. Saya pulang duluan karena ada urusan mendadak. Pastikan pintu depan tertutup rapat saat kamu pulang. Sampai jumpa besok.'" },
@@ -1182,7 +1157,6 @@
                     });
                 }
             }
-            // --- SCENE 4: GUDANG ---
             else if (currentSceneName === 'Dalam Gudang') {
                 if (name === "alat_pel") {
                     if (isHoldingBox) {
@@ -1263,9 +1237,6 @@
             if (e.pointerType !== 'touch') handleInteractAction();
         });
 
-        // ==========================================
-        // KONTROL ANALOG & KAMERA
-        // ==========================================
         let moveForward = 0, moveSideways = 0;
         let rotationX = 0, rotationY = 0, sensitivity = 1.5;
 
