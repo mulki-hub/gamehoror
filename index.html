@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Office Boy: Shift Malam</title>
     <style>
         body, html {
@@ -29,22 +29,22 @@
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background: #050508; z-index: 100;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            color: #ffffff; text-align: center; padding: 20px; box-sizing: border-box;
+            color: #ffffff; text-align: center; padding: 15px; box-sizing: border-box;
             transition: opacity 0.8s ease;
         }
         #scene-select-menu {
             display: none; z-index: 105; background: rgba(5, 5, 8, 0.96);
         }
         .menu-title {
-            font-size: 32px; font-weight: bold; letter-spacing: 4px;
-            color: #f8fafc; margin-bottom: 8px; text-shadow: 2px 2px #dc2626;
+            font-size: 28px; font-weight: bold; letter-spacing: 4px;
+            color: #f8fafc; margin-bottom: 6px; text-shadow: 2px 2px #dc2626;
             animation: glitch 1.5s infinite;
         }
         .menu-tagline {
-            font-size: 13px; color: #94a3b8; margin-bottom: 30px; letter-spacing: 1px;
+            font-size: 12px; color: #94a3b8; margin-bottom: 20px; letter-spacing: 1px;
         }
         .menu-btn {
-            width: 290px; padding: 11px; margin: 4px 0;
+            width: 290px; padding: 9px; margin: 3px 0;
             background: rgba(15, 23, 42, 0.9); border: 2px solid #ffffff;
             color: #ffffff; font-family: monospace; font-size: 12px; font-weight: bold;
             border-radius: 6px; cursor: pointer; transition: 0.2s;
@@ -54,7 +54,7 @@
         .menu-btn:disabled { opacity: 0.35; border-color: #555555; color: #777777; cursor: not-allowed; }
         .scene-list {
             display: flex; flex-direction: column; align-items: center;
-            max-height: 62vh; overflow-y: auto; width: 100%; margin-bottom: 15px;
+            max-height: 58vh; overflow-y: auto; width: 100%; margin-bottom: 12px;
         }
 
         @keyframes glitch {
@@ -75,53 +75,53 @@
             position: absolute; top: 0; left: 0;
             width: 100%; height: 100%; pointer-events: none;
             display: none; flex-direction: column;
-            justify-content: space-between; padding: 15px; box-sizing: border-box;
+            justify-content: space-between; padding: 12px 18px; box-sizing: border-box;
             z-index: 10;
         }
         .hud-top {
             display: flex; justify-content: space-between; align-items: center;
-            color: #ffffff; font-size: 13px; text-shadow: 1px 1px #000;
+            color: #ffffff; font-size: 12px; text-shadow: 1px 1px #000;
             background: rgba(0, 0, 0, 0.85); border: 1px solid rgba(255, 255, 255, 0.3);
-            padding: 8px 12px; border-radius: 5px; pointer-events: auto;
+            padding: 6px 12px; border-radius: 5px; pointer-events: auto;
         }
         .dialog-box {
-            position: absolute; bottom: 20px; left: 145px; right: 145px;
+            position: absolute; bottom: 16px; left: 160px; right: 160px;
             background: rgba(0, 0, 0, 0.94); border: 2px solid #ffffff;
-            color: #ffffff; padding: 12px 15px; border-radius: 6px;
+            color: #ffffff; padding: 10px 14px; border-radius: 6px;
             pointer-events: auto; cursor: pointer; display: none;
             box-shadow: 0 4px 15px rgba(0,0,0,0.9); z-index: 20;
         }
-        .dialog-title { color: #ffffff; font-weight: bold; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
-        .dialog-text { font-size: 13px; line-height: 1.4; color: #e5e5e5; }
-        .dialog-hint { font-size: 10px; color: #999999; text-align: right; margin-top: 5px; }
+        .dialog-title { color: #ffffff; font-weight: bold; margin-bottom: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+        .dialog-text { font-size: 12px; line-height: 1.35; color: #e5e5e5; }
+        .dialog-hint { font-size: 10px; color: #999999; text-align: right; margin-top: 4px; }
 
         #choice-overlay {
-            position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
-            width: 88%; max-width: 440px;
+            position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
+            width: 75%; max-width: 460px;
             background: rgba(5, 5, 10, 0.94); border: 2px solid #dc2626;
-            padding: 18px; border-radius: 8px; z-index: 60;
+            padding: 14px; border-radius: 8px; z-index: 60;
             display: none; flex-direction: column; align-items: center;
             box-shadow: 0 0 30px rgba(220, 38, 38, 0.7); pointer-events: auto;
         }
         #choice-prompt {
-            color: #f8fafc; font-size: 14px; font-weight: bold; margin-bottom: 10px; text-align: center;
+            color: #f8fafc; font-size: 13px; font-weight: bold; margin-bottom: 8px; text-align: center;
         }
         #choice-timer-display {
-            color: #ef4444; font-size: 22px; font-weight: bold; margin-bottom: 12px;
+            color: #ef4444; font-size: 20px; font-weight: bold; margin-bottom: 10px;
             letter-spacing: 2px; display: none; text-shadow: 0 0 10px #dc2626;
         }
         .choice-btn {
-            width: 100%; padding: 12px; margin: 6px 0;
+            width: 100%; padding: 10px; margin: 5px 0;
             background: #1e293b; border: 2px solid #f8fafc; color: #ffffff;
-            font-family: monospace; font-size: 13px; font-weight: bold;
+            font-family: monospace; font-size: 12px; font-weight: bold;
             border-radius: 6px; cursor: pointer; text-align: center;
         }
         .choice-btn:active { background: #dc2626; border-color: #ffffff; transform: scale(0.97); }
         
         .controls-area {
-            position: absolute; bottom: 20px; left: 0; width: 100%;
-            display: flex; justify-content: space-between;
-            padding: 0 25px; box-sizing: border-box; pointer-events: none; z-index: 15;
+            position: absolute; bottom: 18px; left: 0; width: 100%;
+            display: flex; justify-content: space-between; align-items: flex-end;
+            padding: 0 30px; box-sizing: border-box; pointer-events: none; z-index: 15;
         }
         .joystick-base {
             width: 105px; height: 105px;
@@ -133,9 +133,9 @@
             border-radius: 50%; position: absolute; top: 30px; left: 30px;
         }
         .btn-game {
-            width: 68px; height: 68px; background: rgba(0, 0, 0, 0.8);
+            width: 72px; height: 72px; background: rgba(0, 0, 0, 0.8);
             border: 2px solid #ffffff; color: #ffffff; font-weight: bold;
-            border-radius: 50%; font-size: 12px; display: flex;
+            border-radius: 50%; font-size: 13px; display: flex;
             align-items: center; justify-content: center; pointer-events: auto;
             touch-action: manipulation;
         }
@@ -152,7 +152,7 @@
             letter-spacing: 2px; opacity: 0; transition: opacity 1.2s ease;
             padding: 0 20px; line-height: 1.5; white-space: pre-line;
         }
-        .end-btn-group { margin-top: 20px; display: none; }
+        .end-btn-group { margin-top: 18px; display: none; }
         .end-btn {
             padding: 10px 18px; margin: 4px 6px; background: #ffffff; color: #000000;
             border: none; border-radius: 4px; font-family: monospace; font-weight: bold; cursor: pointer;
@@ -165,7 +165,7 @@
             pointer-events: none; display: none;
         }
         #target-label {
-            position: absolute; top: 53%; left: 50%;
+            position: absolute; top: 54%; left: 50%;
             transform: translateX(-50%);
             color: #ffffff; background: rgba(0, 0, 0, 0.75);
             border: 1px solid rgba(255, 255, 255, 0.4);
@@ -186,13 +186,13 @@
     </div>
 
     <div id="scene-select-menu">
-        <div class="menu-title" style="font-size: 24px; margin-bottom: 18px;" id="txt-select-title">PILIH SCENE</div>
+        <div class="menu-title" style="font-size: 22px; margin-bottom: 12px;" id="txt-select-title">PILIH SCENE</div>
         <div class="scene-list" id="sceneListContainer"></div>
         <button class="menu-btn" style="border-color: #94a3b8; color: #94a3b8;" onclick="closeSceneSelect()" id="txt-back-menu">KEMBALI</button>
     </div>
 
     <div id="pause-overlay">
-        <div class="menu-title" style="font-size: 24px; margin-bottom: 20px;" id="txt-pause-title">PENGATURAN</div>
+        <div class="menu-title" style="font-size: 22px; margin-bottom: 18px;" id="txt-pause-title">PENGATURAN</div>
         <button class="menu-btn" onclick="resumeGame()" id="txt-resume">LANJUTKAN</button>
         <button class="menu-btn" onclick="returnToMainMenu()" id="txt-to-menu">KEMBALI KE MENU UTAMA</button>
     </div>
@@ -245,6 +245,16 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 
     <script>
+        // --- AUTO LANDSCAPE LOCK ---
+        function lockToLandscape() {
+            try {
+                if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock('landscape').catch(() => {});
+                }
+            } catch (e) {}
+        }
+        window.addEventListener('load', lockToLandscape);
+
         let currentLang = 'id';
         const PLAYER_EYE_HEIGHT = 1.65;
 
@@ -352,6 +362,7 @@
         }
 
         function openSceneSelect() {
+            lockToLandscape();
             unlockAudioSystem();
             renderSceneSelectButtons();
             document.getElementById('scene-select-menu').style.display = 'flex';
@@ -361,7 +372,7 @@
             document.getElementById('scene-select-menu').style.display = 'none';
         }
 
-        // --- SISTEM AUDIO BGM & SFX (UNLOCKED FOR MOBILE) ---
+        // --- SISTEM AUDIO BGM & SFX ---
         const bgmAudio = new Audio('spaceship-transmitter-hum-epic-stock-media-1-00-13.mp3');
         bgmAudio.loop = true;
         bgmAudio.volume = 0.4;
@@ -374,7 +385,6 @@
             if (audioUnlocked) return;
             audioUnlocked = true;
             bgmAudio.play().catch(e => {});
-            // Pancing stingerAudio agar diizinkan diputar kapan saja oleh browser HP
             stingerAudio.volume = 0.01;
             stingerAudio.play().then(() => {
                 stingerAudio.pause();
@@ -441,7 +451,6 @@
         const pointLight = new THREE.PointLight(0xffddaa, 1.3, 25);
         scene.add(pointLight);
 
-        // Senter HP untuk Day 4 Mati Lampu
         const phoneFlashlight = new THREE.SpotLight(0xe0f2fe, 0, 18, Math.PI / 4, 0.45, 1.2);
         const flashlightTarget = new THREE.Object3D();
         flashlightTarget.position.set(0, 0, -5);
@@ -476,7 +485,6 @@
         let insideRoom203 = false;
         let isCameraLocked = false;
 
-        // Variabel Day 4
         let day4TrashCollected = 0;
         let day4CoffeeCleaned = 0;
         let day4OvertimeActive = false;
@@ -534,7 +542,6 @@
         dialogBox.addEventListener('touchstart', (e) => { e.preventDefault(); nextDialog(); });
         dialogBox.addEventListener('click', nextDialog);
 
-        // --- SISTEM DIALOGUE CHOICE + TIMER ---
         function showChoiceMenu(promptText, options, timerSeconds = 0, onTimeout = null) {
             const overlay = document.getElementById('choice-overlay');
             const promptEl = document.getElementById('choice-prompt');
@@ -788,6 +795,7 @@
         }
 
         function enterGameScreen(loadCallback) {
+            lockToLandscape();
             unlockAudioSystem();
             document.getElementById('main-menu').style.opacity = '0';
             document.getElementById('scene-select-menu').style.display = 'none';
@@ -956,7 +964,6 @@
             }
         }
 
-        // --- FUNGSI SPAWN MONSTER JELAS ---
         function buildMonsterMesh(scaleHeight = 2.4) {
             const group = new THREE.Group();
             if (cachedMonsterModel) {
@@ -1175,7 +1182,6 @@
 
             createBox(3.4, 0.95, 1.0, 0x3b2f2f, 0, 0.475, -3.5, "", true);
 
-            // KEMUNCULAN RESEPSIONIS DI LOBI
             let showReceptionist = false;
             if (currentDay === 1 && missionStep < 8) showReceptionist = true;
             else if (currentDay === 2) showReceptionist = true;
@@ -1212,7 +1218,6 @@
                 interactables.push(stain1, stain2, stain3);
             }
 
-            // ITEM BERANTAKAN DAY 4 DI LOBI (5 SAMPAH KERTAS + 5 NODA KOPI)
             if (currentDay === 4 && missionStep === 40) {
                 const trashCoords = [
                     [-3.5, 3.2], [3.8, 2.5], [-2.2, -1.0], [4.5, -2.2], [1.2, 4.5]
@@ -1344,7 +1349,6 @@
                         { speaker: "Arif (MC)", text: "Semua dus di gudang beres. Sekarang balik ke lobi untuk melapor." }
                     ]);
                 } else if (currentDay === 4 && missionStep === 42) {
-                    // DIALOGUE CHOICE DAY 4: PULANG BARENG VS LEMBUR!
                     missionText.innerText = "Misi: Bicara dengan Resepsionis di lobi.";
                     startDialog([
                         { speaker: "Resepsionis", text: "Wah, sudah selesai merapikan 4 kotak di gudang ya, Arif? Saya juga baru saja siap-siap mau pulang." },
@@ -1373,7 +1377,6 @@
                                             currentRoomGroup.remove(receptionistModel);
                                             receptionistModel = null;
                                         }
-                                        // Buka akses pintu arsip
                                         const arsipObj = interactables.find(o => o.name === "pintu_arsip");
                                         if (arsipObj) {
                                             arsipObj.material.color.setHex(0x0284c7);
@@ -1542,7 +1545,6 @@
             createBox(0.2, 4, 17.4, 0x475569, -3, 2, -15.3, "", true);
             createBox(0.2, 1.8, 1.2, 0x475569, -3, 3.1, -6.0, "", true);
 
-            // Interior Kamar 203
             createBox(4.0, 0.1, 4.0, 0x17171c, -5.0, -0.05, -6.0);
             createBox(4.0, 0.1, 4.0, 0x09090b, -5.0, 4.05, -6.0);
             createBox(0.2, 4, 4.0, 0x27272a, -7.0, 2, -6.0, "", true);
@@ -1565,7 +1567,6 @@
             interactables.push(dMesh);
             hauntedDoorMesh = doorPivot;
 
-            // Monster untuk Day 2 Peek
             monsterPeekGroup = buildMonsterMesh(2.2);
             monsterPeekGroup.position.set(-3.65, 0, -6.0);
             monsterPeekGroup.rotation.y = Math.PI / 2;
@@ -1581,13 +1582,11 @@
                     const leftDoor = createBox(0.14, 2.2, 1.2, 0x5c2d16, -2.88, 1.1, zPos, "pintu_hotel", false, `Kamar 20${idx*2 + 1}`);
                     interactables.push(leftDoor);
                 }
-                // Kamar 208 adalah kamar ujung dekat tangga Lantai 3!
                 const isEndRoomDay4 = (currentDay === 4 && idx === 3);
                 const rightDoor = createBox(0.14, 2.2, 1.2, isEndRoomDay4 ? 0x0284c7 : 0x5c2d16, 2.88, 1.1, zPos, isEndRoomDay4 ? "kamar_ujung_d4" : "pintu_hotel", false, isEndRoomDay4 ? "Kamar 208 (Ujung Dekat Tangga)" : `Kamar 20${idx*2 + 2}`);
                 interactables.push(rightDoor);
             });
 
-            // Tangga ke Lantai 3 / Atap di ujung lorong
             for (let i = 0; i < 10; i++) {
                 createBox(2.4, 0.35, 0.55, 0x71717a, 0, 0.175 + (i*0.35), -19.2 - (i*0.45), "", false);
             }
@@ -1711,21 +1710,18 @@
             pointLight.position.set(0, 3.2, 0);
             pointLight.intensity = 1.6;
 
-            // Bangunan Warkop
             createBox(10, 0.1, 10, 0x3f2e21, 0, -0.05, 0);
             createBox(10, 0.1, 10, 0x1e1b18, 0, 3.5, 0);
             createBox(10, 3.5, 0.2, 0x78350f, 0, 1.75, -5);
             createBox(0.2, 3.5, 10, 0x78350f, -5, 1.75, 0);
             createBox(0.2, 3.5, 10, 0x78350f, 5, 1.75, 0);
 
-            // Meja Warkop & Gelas Kopi
             createBox(2.2, 0.75, 1.0, 0x5c4033, 0, 0.375, -1.2);
-            createBox(0.18, 0.22, 0.18, 0xffffff, 0.4, 0.86, -1.0); // Gelas kopi
+            createBox(0.18, 0.22, 0.18, 0xffffff, 0.4, 0.86, -1.0);
 
-            // TV Warkop di dinding depan
             createBox(2.4, 1.4, 0.2, 0x09090b, 0, 2.0, -4.8);
-            createBox(2.15, 1.15, 0.05, 0x0284c7, 0, 2.0, -4.68); // Layar TV menyala
-            createBox(2.15, 0.25, 0.06, 0xdc2626, 0, 1.55, -4.66); // Banner Breaking News
+            createBox(2.15, 1.15, 0.05, 0x0284c7, 0, 2.0, -4.68);
+            createBox(2.15, 0.25, 0.06, 0xdc2626, 0, 1.55, -4.66);
 
             camera.position.set(0, 1.35, -0.2);
             rotationY = 0;
@@ -1764,13 +1760,11 @@
             pointLight.position.set(2.5, 2.5, 1.5);
             pointLight.intensity = 0.55;
 
-            // Kamar gelap & rangka kasur di atas kamera
             createBox(8, 0.1, 8, 0x18181b, 0, -0.05, 0);
-            createBox(2.2, 0.25, 3.0, 0x3b2219, 0, 0.72, -0.5); // Papan kasur tepat di atas wajah MC
+            createBox(2.2, 0.25, 3.0, 0x3b2219, 0, 0.72, -0.5);
             createBox(0.2, 0.7, 0.2, 0x271c12, -0.9, 0.35, -1.8);
             createBox(0.2, 0.7, 0.2, 0x271c12, 0.9, 0.35, -1.8);
 
-            // Pintu Kamar
             const roomDoor = new THREE.Group();
             roomDoor.position.set(2.2, 0, -2.5);
             const dMesh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 0.15), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
@@ -1778,12 +1772,10 @@
             roomDoor.add(dMesh);
             currentRoomGroup.add(roomDoor);
 
-            // Monster berjalan masuk lalu menunduk mengintip kolong kasur
             const monsterObj = buildMonsterMesh(2.4);
             monsterObj.position.set(1.5, 0, -3.5);
             currentRoomGroup.add(monsterObj);
 
-            // Posisi kamera tiarap di kolong kasur
             camera.position.set(0, 0.35, -0.3);
             rotationY = -0.35;
             rotationX = 0.05;
@@ -1793,7 +1785,6 @@
             startDialog([
                 { speaker: "Arif (MC)", text: "*Hosh... hosh...* Semoga dia nggak masuk ke kamar ini... tahan napas..." }
             ], () => {
-                // Pintu didobrak terbuka
                 playHorrorSound('slam');
                 roomDoor.rotation.y = 1.4;
 
@@ -1805,7 +1796,6 @@
                         monsterObj.position.z = -3.5 + (1.6 * step);
                         requestAnimationFrame(monsterApproachBed);
                     } else {
-                        // Monster menunduk dan mendekatkan wajah ke kolong kasur (Jumpscare!)
                         playHorrorSound('scare');
                         monsterObj.rotation.x = 1.15;
                         monsterObj.position.set(0, -0.85, -1.45);
@@ -1845,27 +1835,22 @@
             pointLight.position.set(0, 8, 0);
             pointLight.intensity = 1.2;
 
-            // Atap luas rata + pagar pembatas
             createBox(20, 0.2, 20, 0x334155, 0, -0.1, 0);
             createBox(20, 1.1, 0.3, 0x475569, 0, 0.55, -10);
             createBox(20, 1.1, 0.3, 0x475569, 0, 0.55, 10);
             createBox(0.3, 1.1, 20, 0x475569, -10, 0.55, 0);
             createBox(0.3, 1.1, 20, 0x475569, 10, 0.55, 0);
 
-            // Pintu Tangga Atap
             createBox(3.5, 2.8, 3.0, 0x1e293b, -6.5, 1.4, 6.5);
             createBox(1.2, 2.2, 0.15, 0x475569, -6.5, 1.1, 4.95);
 
-            // Tempat Sampah Besar di Atap tempat MC bersembunyi
             createBox(1.8, 1.7, 1.5, 0x166534, 3.5, 0.85, -3.5);
             createBox(1.9, 0.15, 1.6, 0x14532d, 3.5, 1.75, -3.5);
 
-            // Monster naik ke atap, mondar-mandir lalu turun kembali
             const roofMonster = buildMonsterMesh(2.5);
             roofMonster.position.set(-6.5, 0, 4.0);
             currentRoomGroup.add(roofMonster);
 
-            // MC jongkok diam di balik tempat sampah atap
             camera.position.set(4.6, 1.05, -4.3);
             rotationY = 0.75;
             rotationX = 0;
@@ -1880,26 +1865,22 @@
                 function patrolRoof() {
                     patrolTime += 0.012;
                     if (patrolTime < 1) {
-                        // Monster jalan ke tengah atap
                         roofMonster.position.x = -6.5 + (6.5 * patrolTime);
                         roofMonster.position.z = 4.0 - (4.0 * patrolTime);
                         roofMonster.rotation.y = Math.PI / 4;
                         requestAnimationFrame(patrolRoof);
                     } else if (patrolTime < 2) {
-                        // Monster mondar-mandir mencari di atap
                         let t2 = patrolTime - 1;
                         roofMonster.position.x = Math.sin(t2 * Math.PI * 2) * 2.5;
                         roofMonster.rotation.y = Math.cos(t2 * Math.PI * 2) > 0 ? Math.PI / 2 : -Math.PI / 2;
                         requestAnimationFrame(patrolRoof);
                     } else if (patrolTime < 3) {
-                        // Monster kembali turun ke tangga atap
                         let t3 = patrolTime - 2;
                         roofMonster.position.x = 0 - (6.5 * t3);
                         roofMonster.position.z = 0 + (4.0 * t3);
                         roofMonster.rotation.y = -Math.PI * 0.75;
                         requestAnimationFrame(patrolRoof);
                     } else {
-                        // Monster hilang turun ke bawah
                         currentRoomGroup.remove(roofMonster);
                         vignetteEl.classList.remove('panic');
                         camera.position.y = PLAYER_EYE_HEIGHT;
@@ -1945,7 +1926,6 @@
                 targetLabel.style.display = 'none';
             }
 
-            // Day 2 peek trigger
             if (currentSceneName === 'Lantai 2' && currentDay === 2 && horrorPeekActive && hauntedDoorMesh) {
                 const camDir = new THREE.Vector3();
                 camera.getWorldDirection(camDir);
@@ -2063,7 +2043,6 @@
                 }
             }
             else if (currentSceneName === 'Dalam Gedung') {
-                // --- INTERAKSI DAY 4: 5 SAMPAH KERTAS + 5 NODA KOPI ---
                 if (name === "sampah_kertas_d4" && currentDay === 4 && missionStep === 40) {
                     if (isHoldingPaper) {
                         startDialog([{ speaker: "Arif (MC)", text: "Buang dulu sampah kertas di tangan ke tempat sampah dekat pintu depan!" }]);
@@ -2349,7 +2328,6 @@
                 } else if (name === "pintu_hotel") {
                     startDialog([{ speaker: "Arif (MC)", text: "Pintu kamar terkunci." }]);
                 } else if (name === "kamar_ujung_d4" && currentDay === 4 && !day4BlackoutTriggered) {
-                    // KLIMAKS DAY 4: MATI LAMPU -> SENTER HP -> LIHAT MONSTER -> 5 DETIK PILIHAN!
                     day4BlackoutTriggered = true;
                     isCameraLocked = true;
                     targetLabel.style.display = 'none';
@@ -2357,30 +2335,26 @@
                     startDialog([
                         { speaker: "Arif (MC)", text: "*Ceklek...* Pintu Kamar 208 sudah terkunci aman. Oke, sekarang tinggal turun dan pulang—" }
                     ], () => {
-                        // MATI LAMPU TOTAL!
                         playHorrorSound('slam');
                         pointLight.intensity = 0.03;
                         scene.background = new THREE.Color(0x010102);
                         scene.fog = new THREE.FogExp2(0x010102, 0.08);
                         vignetteEl.classList.add('panic');
 
-                        // Nyalakan Senter HP
                         attachHeldItem("phone");
                         phoneFlashlight.intensity = 2.8;
 
-                        // Spawn Monster Jelas di Lorong Arah Tangga Turun (-9.5)
                         const clearMonster = buildMonsterMesh(2.55);
                         clearMonster.position.set(0, 0, -9.5);
-                        clearMonster.rotation.y = Math.PI; // Menghadap ke arah MC
+                        clearMonster.rotation.y = Math.PI;
                         currentRoomGroup.add(clearMonster);
 
                         startDialog([
                             { speaker: "Arif (MC)", text: "LOH?! MATI LAMPU?! Gelap banget... nyalain senter HP dulu!" },
                             { speaker: "Arif (MC)", text: "Oke, senter nyala. Cepetan balik arah menuju tangga turun—" }
                         ], () => {
-                            // MC berbalik menghadap lorong dan melihat MONSTER JELAS!
                             camera.position.set(0, PLAYER_EYE_HEIGHT, -15.5);
-                            rotationY = Math.PI; // Menghadap Z positif (ke arah -9.5 tempat monster berdiri)
+                            rotationY = Math.PI;
                             rotationX = 0;
                             playHorrorSound('scare');
 
@@ -2388,7 +2362,6 @@
                                 { speaker: "Arif (MC)", text: "ASTAGHFIRULLAH!! APA ITU DI DEPAN LORONG?! MONSTER ITU MENGHALANGI JALAN TURUN KE LOBI!!" },
                                 { speaker: "Arif (MC)", text: "DIA MULAI BERJALAN MENDEKAT!! HARUS CEPAT AMBIL KEPUTUSAN!!" }
                             ], () => {
-                                // TIMER 5 DETIK UNTUK MEMILIH!
                                 showChoiceMenu(
                                     "MONSTER MENDEKAT! MAU LARI KE MANA?!",
                                     [
@@ -2407,7 +2380,6 @@
                                     ],
                                     5.0,
                                     () => {
-                                        // Jika kehabisan waktu 5 detik -> otomatis panik masuk kamar (Bad Ending)
                                         fadeTransition(() => { loadScene8_BadEndingBed(); });
                                     }
                                 );
