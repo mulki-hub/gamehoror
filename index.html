@@ -214,6 +214,7 @@
 
     <script>
         let currentLang = 'id';
+        const PLAYER_EYE_HEIGHT = 1.85; // POV dinaikkan agar sepantar dengan orang dewasa
 
         const SCENE_STAGES = [
             { id: 'kos', nameId: '1. Awal Game (Kamar Kos)', nameEn: '1. Start Game (Boarding Room)' },
@@ -336,6 +337,10 @@
         let missionStep = 0;
         let interactables = [];
         let collisionBoxes = [];
+
+        // Variabel untuk tracking Resepsionis 3D Rigged
+        let receptionistModel = null;
+        let receptionistHeadBone = null;
 
         let isHoldingBox = false;
         let heldItemMesh = null;
@@ -503,6 +508,8 @@
             isEnding = false;
             isPaused = false;
             isCleaningAnim = false;
+            receptionistModel = null;
+            receptionistHeadBone = null;
             clearHeldItem();
             dialogBox.style.display = 'none';
             targetLabel.style.display = 'none';
@@ -599,6 +606,8 @@
             scene.add(currentRoomGroup);
             interactables = [];
             collisionBoxes = [];
+            receptionistModel = null;
+            receptionistHeadBone = null;
             clearHeldItem();
 
             scene.background = new THREE.Color(0x0a0a0a);
@@ -635,7 +644,7 @@
             interactables.push(exitDoor);
 
             if (!isBadEndingWakeup) {
-                camera.position.set(-1.5, 1.6, -1.5);
+                camera.position.set(-1.5, PLAYER_EYE_HEIGHT, -1.5);
                 rotationY = -Math.PI / 2;
                 rotationX = 0;
                 missionText.innerText = "Misi: Mandi di kamar mandi.";
@@ -644,7 +653,7 @@
                     { speaker: "Arif (MC)", text: "Mandi dulu ah di kamar mandi sebelah kanan biar seger." }
                 ]);
             } else {
-                camera.position.set(-2.3, 1.45, -2.8);
+                camera.position.set(-2.3, 1.5, -2.8);
                 rotationY = -Math.PI / 2;
                 rotationX = -0.15;
                 missionText.innerText = "Keesokan Harinya...";
@@ -681,6 +690,8 @@
             scene.add(currentRoomGroup);
             interactables = [];
             collisionBoxes = [];
+            receptionistModel = null;
+            receptionistHeadBone = null;
 
             if (isNight) {
                 scene.background = new THREE.Color(0x020617);
@@ -721,7 +732,7 @@
             collisionBoxes.push({ minX: -10, maxX: 10, minZ: 18, maxZ: 19 });
 
             if (!isNight) {
-                camera.position.set(0, 1.6, 14);
+                camera.position.set(0, PLAYER_EYE_HEIGHT, 14);
                 rotationY = 0;
                 rotationX = 0;
                 missionText.innerText = "Misi: Masuk ke dalam gedung kantor.";
@@ -730,7 +741,7 @@
                     { speaker: "Arif (MC)", text: "Langsung masuk lewat pintu kaca di depan." }
                 ]);
             } else {
-                camera.position.set(0, 1.6, -10.5);
+                camera.position.set(0, PLAYER_EYE_HEIGHT, -10.5);
                 rotationY = Math.PI;
                 rotationX = 0;
             }
@@ -749,6 +760,8 @@
             scene.add(currentRoomGroup);
             interactables = [];
             collisionBoxes = [];
+            receptionistModel = null;
+            receptionistHeadBone = null;
 
             scene.background = new THREE.Color(0x09090b);
             scene.fog = new THREE.FogExp2(0x09090b, 0.035);
@@ -775,10 +788,11 @@
             const stairBlock = createBox(2.9, 5, 0.2, 0x27272a, -7.2, 2.5, -10.2, "tangga_kunci", true, "Tangga (Terkunci)");
             interactables.push(stairBlock);
 
-            createBox(4.5, 1.1, 1.3, 0x3b2f2f, 0, 0.55, -3.5, "", true);
+            // Meja Resepsionis (proporsi tinggi 1.05m agar seimbang dengan tinggi manusia dewasa)
+            createBox(4.5, 1.05, 1.3, 0x3b2f2f, 0, 0.525, -3.5, "", true);
 
             if (missionStep < 8) {
-                const npcCollider = createBox(1.0, 2.0, 1.0, 0xffffff, 0, 1.0, -4.3, "resepsionis", false, "Resepsionis");
+                const npcCollider = createBox(1.1, 2.2, 1.1, 0xffffff, 0, 1.1, -4.45, "resepsionis", false, "Resepsionis");
                 npcCollider.visible = false;
                 interactables.push(npcCollider);
 
@@ -796,19 +810,32 @@
                                 });
                                 child.frustumCulled = false;
                             }
+                            // Deteksi tulang kepala/leher untuk animasi menoleh mengikuti pemain
+                            if (child.isBone) {
+                                const bName = child.name.toLowerCase();
+                                if (bName.includes('head') && !bName.includes('top') && !bName.includes('end')) {
+                                    receptionistHeadBone = child;
+                                } else if (!receptionistHeadBone && bName.includes('neck')) {
+                                    receptionistHeadBone = child;
+                                }
+                            }
                         });
                         
-                        // AUTO-SCALE AGAR TINGGI MODEL PERSIS 1.75 METER
+                        // Skala dewasa (2.15m) agar gagah berdiri di belakang meja lobi
                         const box = new THREE.Box3().setFromObject(model);
                         const size = new THREE.Vector3();
                         box.getSize(size);
-                        const targetHeight = 1.75;
+                        const targetHeight = 2.15;
                         const autoScale = size.y > 0 ? (targetHeight / size.y) : 1;
                         model.scale.set(autoScale, autoScale, autoScale);
 
                         const scaledBox = new THREE.Box3().setFromObject(model);
-                        model.position.set(0, -scaledBox.min.y, -4.35);
+                        model.position.set(0, -scaledBox.min.y, -4.45);
+                        
+                        // Pastikan arah hadap awal menghadap ke arah pemain (+Z)
+                        model.rotation.y = 0;
 
+                        receptionistModel = model;
                         currentRoomGroup.add(model);
                     }, undefined, (err) => {
                         console.warn("Gagal memuat res.fbx, memakai model cadangan:", err);
@@ -820,7 +847,7 @@
                     createBox(0.4, 0.4, 0.4, 0xfde047, 0, 1.9, -4.3);
                 }
             } else {
-                const notePaper = createBox(0.55, 0.04, 0.45, 0xffffff, 0, 1.12, -3.3, "surat_meja", false, "Surat di Meja");
+                const notePaper = createBox(0.55, 0.04, 0.45, 0xffffff, 0, 1.07, -3.3, "surat_meja", false, "Surat di Meja");
                 interactables.push(notePaper);
             }
 
@@ -848,7 +875,7 @@
             }
 
             if (spawnFrom === "entrance") {
-                camera.position.set(0, 1.6, 6.5);
+                camera.position.set(0, PLAYER_EYE_HEIGHT, 6.5);
                 rotationY = 0;
                 rotationX = 0;
 
@@ -875,7 +902,7 @@
                     ]);
                 }
             } else if (spawnFrom === "warehouse") {
-                camera.position.set(23.5, 1.6, 0);
+                camera.position.set(23.5, PLAYER_EYE_HEIGHT, 0);
                 rotationY = Math.PI / 2;
                 rotationX = 0;
 
@@ -897,6 +924,8 @@
             scene.add(currentRoomGroup);
             interactables = [];
             collisionBoxes = [];
+            receptionistModel = null;
+            receptionistHeadBone = null;
             isHoldingBox = false;
             boxesStored = 0;
             hasMop = false;
@@ -957,7 +986,7 @@
             const box3 = createBox(0.75, 0.75, 0.75, 0xd97706, -0.8, 0.375, -1.2, "dus_lantai", false, "Kardus");
             interactables.push(box1, box2, box3);
 
-            camera.position.set(0, 1.6, 4.2);
+            camera.position.set(0, PLAYER_EYE_HEIGHT, 4.2);
             rotationY = 0;
             rotationX = 0;
 
@@ -975,7 +1004,7 @@
 
             let found = null;
             for (let i = 0; i < intersects.length; i++) {
-                if (intersects[i].distance <= 3.8 && intersects[i].object.parent) {
+                if (intersects[i].distance <= 4.0 && intersects[i].object.parent) {
                     found = intersects[i].object;
                     break;
                 }
@@ -991,6 +1020,26 @@
             }
         }
 
+        // ANIMASI KEPALA & BADAN RESEPSIONIS MENGIKUTI PEMAIN SECARA HALUS
+        function updateReceptionistTracking() {
+            if (!receptionistModel) return;
+
+            const dx = camera.position.x - receptionistModel.position.x;
+            const dz = camera.position.z - receptionistModel.position.z;
+            const targetAngleY = Math.atan2(dx, dz);
+
+            // Badan resepsionis ikut berputar sangat pelan ke arah pemain (dibatasi agar tetap di belakang meja)
+            const clampedBodyAngle = Math.max(-1.1, Math.min(1.1, targetAngleY));
+            receptionistModel.rotation.y += (clampedBodyAngle - receptionistModel.rotation.y) * 0.025;
+
+            // Kepala (bone) menoleh lebih responsif mengawasi gerakan pemain
+            if (receptionistHeadBone) {
+                const headDiff = targetAngleY - receptionistModel.rotation.y;
+                const clampedHeadY = Math.max(-0.85, Math.min(0.85, headDiff));
+                receptionistHeadBone.rotation.y += (clampedHeadY - receptionistHeadBone.rotation.y) * 0.06;
+            }
+        }
+
         const btnInteract = document.getElementById('btnInteract');
 
         function handleInteractAction() {
@@ -1001,7 +1050,7 @@
 
             let closestObj = currentLookedObj;
             if (!closestObj) {
-                let minDist = 3.2;
+                let minDist = 3.5;
                 interactables.forEach(obj => {
                     if (!obj.parent) return;
                     let worldPos = new THREE.Vector3();
@@ -1349,6 +1398,7 @@
                 camera.quaternion.setFromEuler(euler);
 
                 updateCrosshairTarget();
+                updateReceptionistTracking();
             }
 
             renderer.render(scene, camera);
