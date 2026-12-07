@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Office Boy: Shift Malam</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; overflow: hidden;
+            width: 100%; height: 100%;
+            background-color: #000000; font-family: monospace;
+            touch-action: none; user-select: none;
+        }
+        #canvas-container {
+            width: 100%; height: 100%; position: absolute;
+            image-rendering: pixelated;
+        }
+        /* MAIN MENU & SCENE SELECT */
+        #main-menu, #scene-select-menu {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050508; z-index: 100;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: #ffffff; text-align: center; padding: 20px; box-sizing: border-box;
+            transition: opacity 0.8s ease;
+        }
+        #scene-select-menu {
+            display: none; z-index: 105; background: rgba(5, 5, 8, 0.96);
+        }
+        .menu-title {
+            font-size: 32px; font-weight: bold; letter-spacing: 4px;
+            color: #f8fafc; margin-bottom: 8px; text-shadow: 2px 2px #dc2626;
+            animation: glitch 1.5s infinite;
+        }
+        .menu-tagline {
+            font-size: 13px; color: #94a3b8; margin-bottom: 30px; letter-spacing: 1px;
+        }
+        .menu-btn {
+            width: 260px; padding: 13px; margin: 6px 0;
+            background: rgba(15, 23, 42, 0.9); border: 2px solid #ffffff;
+            color: #ffffff; font-family: monospace; font-size: 13px; font-weight: bold;
+            border-radius: 6px; cursor: pointer; transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+        }
+        .menu-btn:active { background: #ffffff; color: #000000; transform: scale(0.96); }
+        .menu-btn:disabled { opacity: 0.35; border-color: #555555; color: #777777; cursor: not-allowed; }
+        .scene-list {
+            display: flex; flex-direction: column; align-items: center;
+            max-height: 60vh; overflow-y: auto; width: 100%; margin-bottom: 15px;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+
+        /* PAUSE MENU / SETTINGS OVERLAY */
+        #pause-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 90; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        /* UI LAYER */
+        #ui-layer {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%; pointer-events: none;
+            display: none; flex-direction: column;
+            justify-content: space-between; padding: 15px; box-sizing: border-box;
+            z-index: 10;
+        }
+        .hud-top {
+            display: flex; justify-content: space-between; align-items: center;
+            color: #ffffff; font-size: 13px; text-shadow: 1px 1px #000;
+            background: rgba(0, 0, 0, 0.85); border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 12px; border-radius: 5px; pointer-events: auto;
+        }
+        .dialog-box {
+            position: absolute; bottom: 20px; left: 145px; right: 145px;
+            background: rgba(0, 0, 0, 0.94); border: 2px solid #ffffff;
+            color: #ffffff; padding: 12px 15px; border-radius: 6px;
+            pointer-events: auto; cursor: pointer; display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.9); z-index: 20;
+        }
+        .dialog-title { color: #ffffff; font-weight: bold; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        .dialog-text { font-size: 13px; line-height: 1.4; color: #e5e5e5; }
+        .dialog-hint { font-size: 10px; color: #999999; text-align: right; margin-top: 5px; }
+        
+        .controls-area {
+            position: absolute; bottom: 20px; left: 0; width: 100%;
+            display: flex; justify-content: space-between;
+            padding: 0 25px; box-sizing: border-box; pointer-events: none; z-index: 15;
+        }
+        .joystick-base {
+            width: 105px; height: 105px;
+            background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%; position: relative; pointer-events: auto;
+        }
+        .joystick-stick {
+            width: 45px; height: 45px; background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%; position: absolute; top: 30px; left: 30px;
+        }
+        .btn-game {
+            width: 68px; height: 68px; background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #ffffff; color: #ffffff; font-weight: bold;
+            border-radius: 50%; font-size: 12px; display: flex;
+            align-items: center; justify-content: center; pointer-events: auto;
+            touch-action: manipulation;
+        }
+        .btn-game.pressed { background: #ffffff; color: #000000; transform: scale(0.95); }
+        
+        #fade-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000000; opacity: 0; transition: opacity 1s ease;
+            pointer-events: none; z-index: 99;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        }
+        #screen-title {
+            color: #ffffff; font-size: 26px; font-weight: bold;
+            letter-spacing: 4px; opacity: 0; transition: opacity 1.2s ease;
+            padding: 0 20px; line-height: 1.5; white-space: pre-line;
+        }
+        .end-btn-group { margin-top: 20px; display: none; }
+        .end-btn {
+            padding: 10px 20px; margin: 0 8px; background: #ffffff; color: #000000;
+            border: none; border-radius: 4px; font-family: monospace; font-weight: bold; cursor: pointer;
+        }
+
+        #crosshair {
+            position: absolute; top: 50%; left: 50%;
+            width: 5px; height: 5px; background: rgba(255, 255, 255, 0.85);
+            border-radius: 50%; transform: translate(-50%, -50%);
+            pointer-events: none; display: none;
+        }
+        #target-label {
+            position: absolute; top: 53%; left: 50%;
+            transform: translateX(-50%);
+            color: #ffffff; background: rgba(0, 0, 0, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 3px 10px; border-radius: 4px;
+            font-size: 12px; pointer-events: none;
+            display: none; white-space: nowrap; z-index: 11;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MAIN MENU -->
+    <div id="main-menu">
+        <div class="menu-title" id="txt-menu-title">OFFICE BOY:<br>SHIFT MALAM</div>
+        <div class="menu-tagline" id="txt-menu-tagline">"Patuhi aturan kantor, atau terima akibatnya."</div>
+        <button class="menu-btn" id="btn-start" onclick="startNewGame()">MULAI PERMAINAN</button>
+        <button class="menu-btn" id="btn-continue" onclick="openSceneSelect()">PILIH SCENE / LANJUTKAN</button>
+        <button class="menu-btn" id="btn-lang" onclick="toggleLanguage()">BAHASA: INDONESIA</button>
+    </div>
+
+    <!-- SCENE SELECT / LEVEL SELECT MENU -->
+    <div id="scene-select-menu">
+        <div class="menu-title" style="font-size: 24px; margin-bottom: 18px;" id="txt-select-title">PILIH SCENE</div>
+        <div class="scene-list" id="sceneListContainer"></div>
+        <button class="menu-btn" style="border-color: #94a3b8; color: #94a3b8;" onclick="closeSceneSelect()" id="txt-back-menu">KEMBALI</button>
+    </div>
+
+    <!-- PAUSE / SETTINGS MENU -->
+    <div id="pause-overlay">
+        <div class="menu-title" style="font-size: 24px; margin-bottom: 20px;" id="txt-pause-title">PENGATURAN</div>
+        <button class="menu-btn" onclick="resumeGame()" id="txt-resume">LANJUTKAN</button>
+        <button class="menu-btn" onclick="returnToMainMenu()" id="txt-to-menu">KEMBALI KE MENU UTAMA</button>
+    </div>
+
+    <!-- FADE & ENDING SCREEN -->
+    <div id="fade-screen">
+        <div id="screen-title"></div>
+        <div class="end-btn-group" id="endBtnGroup">
+            <button class="end-btn" onclick="restartGame()" id="txt-retry">MAIN LAGI</button>
+            <button class="end-btn" onclick="returnToMainMenu()" id="txt-menu-ret">MENU UTAMA</button>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+    <div id="crosshair"></div>
+    <div id="target-label">Objek</div>
+
+    <div id="ui-layer">
+        <div class="hud-top">
+            <div id="mission-text">Misi: Mandi di kamar mandi.</div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button onclick="openPauseMenu()" style="background: #334155; color: #fff; border: 1px solid #fff; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-family: monospace;" id="btn-settings">⚙</button>
+                <span>Sens: <input type="range" id="sensRange" min="0.5" max="3" value="1.5" step="0.1" style="pointer-events: auto; width: 65px; accent-color: #ffffff;"></span>
+            </div>
+        </div>
+
+        <div class="dialog-box" id="dialogBox">
+            <div class="dialog-title" id="dialogTitle">Arif (MC)</div>
+            <div class="dialog-text" id="dialogContent">...</div>
+            <div class="dialog-hint">[ Tap kotak ini untuk lanjut ]</div>
+        </div>
+
+        <div class="controls-area">
+            <div class="joystick-base" id="joystickBase">
+                <div class="joystick-stick" id="joystickStick"></div>
+            </div>
+            <button class="btn-game" id="btnInteract">AKSI</button>
+        </div>
+    </div>
+
+    <!-- THREE.JS & FBX LOADER -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fflate@0.7.4/umd/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+
+    <script>
+        let currentLang = 'id';
+
+        // Daftar Scene yang bisa dibuka bertahap & disimpan di localStorage
+        const SCENE_STAGES = [
+            { id: 'kos', nameId: '1. Awal Game (Kamar Kos)', nameEn: '1. Start Game (Boarding Room)' },
+            { id: 'depan_kantor', nameId: '2. Depan Kantor', nameEn: '2. Outside Office' },
+            { id: 'dalam_gedung', nameId: '3. Dalam Gedung (Lobi)', nameEn: '3. Inside Building (Lobby)' },
+            { id: 'dalam_gudang', nameId: '4. Dalam Gudang', nameEn: '4. Inside Warehouse' },
+            { id: 'ngepel_lobi', nameId: '5. Selesai Gudang (Ngepel Lobi)', nameEn: '5. Mopping Lobby Floor' }
+        ];
+
+        let unlockedStageIndex = parseInt(localStorage.getItem('ob_shift_malam_progress') || '0', 10);
+
+        function unlockStage(stageId) {
+            const idx = SCENE_STAGES.findIndex(s => s.id === stageId);
+            if (idx > unlockedStageIndex) {
+                unlockedStageIndex = idx;
+                localStorage.setItem('ob_shift_malam_progress', unlockedStageIndex.toString());
+            }
+        }
+
+        const texts = {
+            id: {
+                title: "OFFICE BOY:<br>SHIFT MALAM",
+                tagline: '"Patuhi aturan kantor, atau terima akibatnya."',
+                start: "MULAI PERMAINAN",
+                cont: "PILIH SCENE / LANJUTKAN",
+                lang: "BAHASA: INDONESIA",
+                selectTitle: "PILIH SCENE",
+                back: "KEMBALI",
+                locked: " [TERKUNCI]",
+                pause: "PENGATURAN",
+                resume: "LANJUTKAN",
+                toMenu: "KEMBALI KE MENU",
+                retry: "MAIN LAGI",
+                toMenuRet: "MENU UTAMA"
+            },
+            en: {
+                title: "OFFICE BOY:<br>NIGHT SHIFT",
+                tagline: '"Follow the office rules, or face the consequences."',
+                start: "START GAME",
+                cont: "SELECT SCENE / CONTINUE",
+                lang: "LANGUAGE: ENGLISH",
+                selectTitle: "SELECT SCENE",
+                back: "BACK",
+                locked: " [LOCKED]",
+                pause: "SETTINGS",
+                resume: "RESUME",
+                toMenu: "MAIN MENU",
+                retry: "TRY AGAIN",
+                toMenuRet: "MAIN MENU"
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'id' ? 'en' : 'id';
+            let t = texts[currentLang];
+            document.getElementById('txt-menu-title').innerHTML = t.title;
+            document.getElementById('txt-menu-tagline').innerText = t.tagline;
+            document.getElementById('btn-start').innerText = t.start;
+            document.getElementById('btn-continue').innerText = t.cont;
+            document.getElementById('btn-lang').innerText = t.lang;
+            document.getElementById('txt-select-title').innerText = t.selectTitle;
+            document.getElementById('txt-back-menu').innerText = t.back;
+            document.getElementById('txt-pause-title').innerText = t.pause;
+            document.getElementById('txt-resume').innerText = t.resume;
+            document.getElementById('txt-to-menu').innerText = t.toMenu;
+            document.getElementById('txt-retry').innerText = t.retry;
+            document.getElementById('txt-menu-ret').innerText = t.toMenuRet;
+            renderSceneSelectButtons();
+        }
+
+        function renderSceneSelectButtons() {
+            const list = document.getElementById('sceneListContainer');
+            list.innerHTML = '';
+            const t = texts[currentLang];
+
+            SCENE_STAGES.forEach((stage, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'menu-btn';
+                const label = currentLang === 'id' ? stage.nameId : stage.nameEn;
+
+                if (index <= unlockedStageIndex) {
+                    btn.innerText = label;
+                    btn.disabled = false;
+                    btn.onclick = () => launchSelectedScene(stage.id);
+                } else {
+                    btn.innerText = label + t.locked;
+                    btn.disabled = true;
+                }
+                list.appendChild(btn);
+            });
+        }
+
+        function openSceneSelect() {
+            renderSceneSelectButtons();
+            document.getElementById('scene-select-menu').style.display = 'flex';
+        }
+
+        function closeSceneSelect() {
+            document.getElementById('scene-select-menu').style.display = 'none';
+        }
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(0.45);
+        container.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0x666666);
+        scene.add(ambientLight);
+        const pointLight = new THREE.PointLight(0xffddaa, 1.3, 25);
+        scene.add(pointLight);
+
+        let currentRoomGroup = new THREE.Group();
+        scene.add(currentRoomGroup);
+
+        let currentSceneName = 'Kamar Kos';
+        let missionStep = 0;
+        let interactables = [];
+        let collisionBoxes = [];
+
+        let isHoldingBox = false;
+        let heldItemMesh = null;
+        let boxesStored = 0;
+        let hasMop = false;
+        let mopsCleaned = 0;
+        let hasTrashBag = false;
+        let trashDisposed = false;
+        let isGameStarted = false;
+        let isPaused = false;
+        let isEnding = false;
+        let isCleaningAnim = false;
+
+        const dialogBox = document.getElementById('dialogBox');
+        const dialogTitle = document.getElementById('dialogTitle');
+        const dialogContent = document.getElementById('dialogContent');
+        const missionText = document.getElementById('mission-text');
+        const targetLabel = document.getElementById('target-label');
+        const raycaster = new THREE.Raycaster();
+        let currentLookedObj = null;
+
+        let dialogQueue = [];
+        let onDialogComplete = null;
+
+        function startDialog(lines, callback = null) {
+            dialogQueue = [...lines];
+            onDialogComplete = callback;
+            nextDialog();
+        }
+
+        function nextDialog() {
+            if (dialogQueue.length > 0) {
+                let current = dialogQueue.shift();
+                dialogTitle.innerText = current.speaker;
+                dialogContent.innerText = current.text;
+                dialogBox.style.display = 'block';
+            } else {
+                dialogBox.style.display = 'none';
+                if (onDialogComplete) {
+                    let cb = onDialogComplete;
+                    onDialogComplete = null;
+                    cb();
+                }
+            }
+        }
+        dialogBox.addEventListener('touchstart', (e) => { e.preventDefault(); nextDialog(); });
+        dialogBox.addEventListener('click', nextDialog);
+
+        function createBox(w, h, d, color, x, y, z, name = "", isSolid = false, label = "") {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.85 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.name = name;
+            mesh.userData.label = label;
+            currentRoomGroup.add(mesh);
+
+            if (isSolid) {
+                collisionBoxes.push({
+                    minX: x - w/2, maxX: x + w/2,
+                    minZ: z - d/2, maxZ: z + d/2
+                });
+            }
+            return mesh;
+        }
+
+        function createOpenRack(w, h, d, x, z, isSolid = true) {
+            const postColor = 0x52525b;
+            const shelfColor = 0x71717a;
+            const postThickness = 0.1;
+            createBox(postThickness, h, postThickness, postColor, x - w/2 + 0.05, h/2, z - d/2 + 0.05);
+            createBox(postThickness, h, postThickness, postColor, x + w/2 - 0.05, h/2, z - d/2 + 0.05);
+            createBox(postThickness, h, postThickness, postColor, x - w/2 + 0.05, h/2, z + d/2 - 0.05);
+            createBox(postThickness, h, postThickness, postColor, x + w/2 - 0.05, h/2, z + d/2 - 0.05);
+            createBox(w, 0.08, d, shelfColor, x, 0.25, z);
+            createBox(w, 0.08, d, shelfColor, x, 1.25, z);
+            createBox(w, 0.08, d, shelfColor, x, 2.25, z);
+            if (isSolid) {
+                collisionBoxes.push({
+                    minX: x - w/2, maxX: x + w/2,
+                    minZ: z - d/2, maxZ: z + d/2
+                });
+            }
+        }
+
+        function attachHeldItem(type) {
+            clearHeldItem();
+            if (type === "box") {
+                const geo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
+                const mat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
+                heldItemMesh = new THREE.Mesh(geo, mat);
+                heldItemMesh.position.set(0.35, -0.35, -0.7);
+            } else if (type === "mop") {
+                heldItemMesh = new THREE.Group();
+                const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 0.06), new THREE.MeshStandardMaterial({ color: 0x85581a }));
+                handle.position.y = 0.2;
+                const holder = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.1, 0.12), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+                holder.position.y = -0.45;
+                const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.2), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+                cloth.position.y = -0.58;
+                heldItemMesh.add(handle, holder, cloth);
+                heldItemMesh.position.set(0.4, -0.15, -0.6);
+                heldItemMesh.rotation.x = 0.2;
+            } else if (type === "trash") {
+                const geo = new THREE.BoxGeometry(0.38, 0.45, 0.38);
+                const mat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+                heldItemMesh = new THREE.Mesh(geo, mat);
+                heldItemMesh.position.set(0.35, -0.35, -0.65);
+            }
+            if (heldItemMesh) {
+                camera.add(heldItemMesh);
+                scene.add(camera);
+            }
+        }
+
+        function clearHeldItem() {
+            if (heldItemMesh) {
+                camera.remove(heldItemMesh);
+                heldItemMesh = null;
+            }
+        }
+
+        function fadeTransition(actionCallback) {
+            const fade = document.getElementById('fade-screen');
+            const screenTitle = document.getElementById('screen-title');
+            screenTitle.style.opacity = '0';
+            screenTitle.innerText = "";
+            fade.style.pointerEvents = 'auto';
+            fade.style.opacity = '1';
+            setTimeout(() => {
+                actionCallback();
+                setTimeout(() => { 
+                    fade.style.opacity = '0'; 
+                    fade.style.pointerEvents = 'none';
+                }, 300);
+            }, 1000);
+        }
+
+        function showFinalEndingScreen(titleText, showButtons = true) {
+            isEnding = true;
+            targetLabel.style.display = 'none';
+            const fade = document.getElementById('fade-screen');
+            const screenTitle = document.getElementById('screen-title');
+            const btnGroup = document.getElementById('endBtnGroup');
+            
+            fade.style.pointerEvents = 'auto';
+            fade.style.opacity = '1';
+            setTimeout(() => {
+                screenTitle.innerText = titleText;
+                screenTitle.style.opacity = '1';
+                if (showButtons) {
+                    setTimeout(() => { btnGroup.style.display = 'block'; }, 1000);
+                }
+            }, 1100);
+        }
+
+        // ==========================================
+        // MENU NAVIGATION & SCENE LAUNCHER
+        // ==========================================
+        function resetGameVars() {
+            missionStep = 0;
+            isHoldingBox = false;
+            boxesStored = 0;
+            hasMop = false;
+            mopsCleaned = 0;
+            hasTrashBag = false;
+            trashDisposed = false;
+            isEnding = false;
+            isPaused = false;
+            isCleaningAnim = false;
+            clearHeldItem();
+            dialogBox.style.display = 'none';
+            targetLabel.style.display = 'none';
+            document.getElementById('endBtnGroup').style.display = 'none';
+        }
+
+        function enterGameScreen(loadCallback) {
+            document.getElementById('main-menu').style.opacity = '0';
+            document.getElementById('scene-select-menu').style.display = 'none';
+            setTimeout(() => {
+                document.getElementById('main-menu').style.display = 'none';
+                document.getElementById('ui-layer').style.display = 'flex';
+                document.getElementById('crosshair').style.display = 'block';
+                isGameStarted = true;
+                loadCallback();
+                document.getElementById('fade-screen').style.opacity = '0';
+                document.getElementById('fade-screen').style.pointerEvents = 'none';
+            }, 600);
+        }
+
+        function startNewGame() {
+            resetGameVars();
+            enterGameScreen(() => {
+                loadScene1_Kos(false);
+            });
+        }
+
+        function launchSelectedScene(stageId) {
+            resetGameVars();
+            enterGameScreen(() => {
+                if (stageId === 'kos') {
+                    missionStep = 0;
+                    loadScene1_Kos(false);
+                } else if (stageId === 'depan_kantor') {
+                    missionStep = 3;
+                    loadScene2_LuarGedung(false);
+                } else if (stageId === 'dalam_gedung') {
+                    missionStep = 3;
+                    loadScene3_DalamGedung("entrance");
+                } else if (stageId === 'dalam_gudang') {
+                    missionStep = 4;
+                    loadScene4_Gudang();
+                } else if (stageId === 'ngepel_lobi') {
+                    missionStep = 5;
+                    hasMop = true;
+                    boxesStored = 3;
+                    loadScene3_DalamGedung("warehouse");
+                }
+            });
+        }
+
+        function openPauseMenu() {
+            isPaused = true;
+            document.getElementById('pause-overlay').style.display = 'flex';
+        }
+
+        function resumeGame() {
+            isPaused = false;
+            document.getElementById('pause-overlay').style.display = 'none';
+        }
+
+        function returnToMainMenu() {
+            isPaused = false;
+            isEnding = false;
+            isGameStarted = false;
+            clearHeldItem();
+            dialogBox.style.display = 'none';
+            document.getElementById('pause-overlay').style.display = 'none';
+            document.getElementById('scene-select-menu').style.display = 'none';
+            document.getElementById('ui-layer').style.display = 'none';
+            document.getElementById('crosshair').style.display = 'none';
+            targetLabel.style.display = 'none';
+            document.getElementById('endBtnGroup').style.display = 'none';
+            
+            const menu = document.getElementById('main-menu');
+            menu.style.display = 'flex';
+            menu.style.opacity = '1';
+            
+            const fade = document.getElementById('fade-screen');
+            fade.style.opacity = '0';
+            fade.style.pointerEvents = 'none';
+            document.getElementById('screen-title').style.opacity = '0';
+        }
+
+        function restartGame() {
+            startNewGame();
+        }
+
+        // ==========================================
+        // SCENE 1: KAMAR KOS (AWAL GAME)
+        // ==========================================
+        function loadScene1_Kos(isBadEndingWakeup = false) {
+            currentSceneName = 'Kamar Kos';
+            unlockStage('kos');
+            scene.remove(currentRoomGroup);
+            currentRoomGroup = new THREE.Group();
+            scene.add(currentRoomGroup);
+            interactables = [];
+            collisionBoxes = [];
+            clearHeldItem();
+
+            scene.background = new THREE.Color(0x0a0a0a);
+            scene.fog = new THREE.FogExp2(0x0a0a0a, 0.05);
+            pointLight.position.set(0, 2.6, 0);
+            pointLight.intensity = 1.2;
+
+            createBox(9, 0.1, 9, 0x3b2219, 0, -0.05, 0);
+            createBox(9, 0.1, 9, 0x222222, 0, 3.05, 0);
+            createBox(9, 3, 0.2, 0x475569, 0, 1.5, -4.5, "", true);
+            createBox(9, 3, 0.2, 0x475569, 0, 1.5, 4.5, "", true);
+            createBox(0.2, 3, 9, 0x334155, -4.5, 1.5, 0, "", true);
+            createBox(0.2, 3, 9, 0x334155, 4.5, 1.5, 0, "", true);
+
+            createBox(3.7, 3, 0.2, 0x475569, -2.65, 1.5, 0.8, "", true);
+            createBox(3.7, 3, 0.2, 0x475569, 2.65, 1.5, 0.8, "", true);
+
+            createBox(1.5, 0.4, 2.3, 0x1d3557, -3.5, 0.2, -3.1, "", true);
+            createBox(0.8, 0.15, 0.5, 0xeeeeee, -3.5, 0.45, -3.9);
+            createBox(1.4, 2.2, 0.7, 0x4a3219, -1.2, 1.1, -4.0, "", true);
+
+            const bathDoor = createBox(0.15, 2.1, 1.1, 0x2a6f97, 4.35, 1.05, -2.2, "kamar_mandi", false, "Kamar Mandi");
+            interactables.push(bathDoor);
+
+            const kitchen = createBox(2.4, 0.85, 0.8, 0x27272a, 2.8, 0.425, 3.8, "dapur", true, "Dapur / Sarapan");
+            createBox(0.5, 0.1, 0.5, 0x111111, 2.2, 0.9, 3.8);
+            const food = createBox(0.4, 0.2, 0.4, 0xd97706, 3.3, 0.95, 3.8, "dapur", false, "Makanan");
+            interactables.push(kitchen, food);
+
+            createBox(1.2, 0.75, 1.2, 0x5c4033, -3.2, 0.375, 2.6, "", true);
+            createBox(0.5, 0.45, 0.5, 0x3f3f46, -2.2, 0.225, 2.6, "", true);
+
+            const exitDoor = createBox(1.1, 2.2, 0.15, 0x85581a, 0, 1.1, 4.35, "pintu_keluar", false, "Pintu Keluar");
+            interactables.push(exitDoor);
+
+            if (!isBadEndingWakeup) {
+                camera.position.set(-1.5, 1.6, -1.5);
+                rotationY = -Math.PI / 2;
+                rotationX = 0;
+                missionText.innerText = "Misi: Mandi di kamar mandi.";
+                startDialog([
+                    { speaker: "Arif (MC)", text: "Hoamm... jam berapa nih? Hari ini jadwal lamar kerja." },
+                    { speaker: "Arif (MC)", text: "Mandi dulu ah di kamar mandi sebelah kanan biar seger." }
+                ]);
+            } else {
+                // BAD ENDING WAKEUP DENGAN HP 3D DI TANGAN
+                camera.position.set(-2.3, 1.45, -2.8);
+                rotationY = -Math.PI / 2;
+                rotationX = -0.15;
+                missionText.innerText = "Keesokan Harinya...";
+
+                const phoneGroup = new THREE.Group();
+                const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.35, 0.03), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+                const phoneScreen = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.3, 0.01), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7 }));
+                phoneScreen.position.z = 0.015;
+                phoneGroup.add(phoneBody, phoneScreen);
+                phoneGroup.position.set(0.3, -0.3, -0.6);
+                phoneGroup.rotation.z = -0.2;
+                camera.add(phoneGroup);
+                scene.add(camera);
+
+                setTimeout(() => {
+                    startDialog([
+                        { speaker: "Arif (MC)", text: "Hoamm... pagi yang cerah. Eh, ponselku berdering? Siapa pagi-pagi nelpon..." },
+                        { speaker: "Bos Perusahaan (Telepon)", text: "Halo Arif! Kemarin kamu pulang begitu saja padahal kerjaan belum selesai!" },
+                        { speaker: "Bos Perusahaan (Telepon)", text: "Baru awal masuk kerja saja sudah tidak bertanggung jawab begini. Mulai hari ini kamu DIPECAT!" },
+                        { speaker: "Arif (MC)", text: "H-halo Pak?! Tunggu Pak, saya bisa jelasin— *Tut... tut... tut...*" }
+                    ], () => {
+                        camera.remove(phoneGroup);
+                        showFinalEndingScreen("BAD ENDING", true);
+                    });
+                }, 700);
+            }
+        }
+
+        // ==========================================
+        // SCENE 2: DEPAN KANTOR (LUAR GEDUNG)
+        // ==========================================
+        function loadScene2_LuarGedung(isNight = false) {
+            currentSceneName = 'Depan Kantor';
+            unlockStage('depan_kantor');
+            scene.remove(currentRoomGroup);
+            currentRoomGroup = new THREE.Group();
+            scene.add(currentRoomGroup);
+            interactables = [];
+            collisionBoxes = [];
+
+            if (isNight) {
+                scene.background = new THREE.Color(0x020617);
+                scene.fog = new THREE.FogExp2(0x020617, 0.045);
+                pointLight.position.set(0, 12, 0);
+                pointLight.intensity = 0.65;
+            } else {
+                scene.background = new THREE.Color(0x0f172a);
+                scene.fog = new THREE.FogExp2(0x0f172a, 0.035);
+                pointLight.position.set(0, 15, 0);
+                pointLight.intensity = 1.3;
+            }
+
+            createBox(10, 0.1, 50, 0x1e293b, 0, -0.05, 0);
+            createBox(14, 0.2, 50, 0x334155, -12, 0, 0);
+            createBox(14, 0.2, 50, 0x334155, 12, 0, 0);
+
+            createBox(20, 24, 10, 0x475569, 0, 12, -18, "", true);
+            for(let i = -7; i <= 7; i += 3.5) {
+                createBox(0.8, 20, 0.2, 0x38bdf8, i, 12, -12.9);
+            }
+            const entranceDoor = createBox(3.5, 3.2, 0.3, 0x0284c7, 0, 1.6, -12.85, "masuk_gedung", false, "Pintu Kaca Gedung");
+            interactables.push(entranceDoor);
+
+            const bigTrashBin = createBox(1.3, 1.6, 1.3, 0x166534, -4.1, 0.8, -11.5, "tempat_sampah_besar", true, "Tempat Sampah Besar");
+            createBox(1.4, 0.15, 1.4, 0x14532d, -4.1, 1.65, -11.5);
+            interactables.push(bigTrashBin);
+
+            for (let z = -22; z <= 22; z += 6) {
+                createBox(0.8, 4, 0.8, 0x271c12, -6.5, 2, z, "", true);
+                createBox(4, 4, 4, 0x064e3b, -6.5, 5, z);
+                createBox(0.8, 4, 0.8, 0x271c12, 6.5, 2, z, "", true);
+                createBox(4, 4, 4, 0x064e3b, 6.5, 5, z);
+            }
+
+            collisionBoxes.push({ minX: -5.5, maxX: -4.8, minZ: -25, maxZ: 25 });
+            collisionBoxes.push({ minX: 4.8, maxX: 5.5, minZ: -25, maxZ: 25 });
+            collisionBoxes.push({ minX: -10, maxX: 10, minZ: 18, maxZ: 19 });
+
+            if (!isNight) {
+                camera.position.set(0, 1.6, 14);
+                rotationY = 0;
+                rotationX = 0;
+                missionText.innerText = "Misi: Masuk ke dalam gedung kantor.";
+                startDialog([
+                    { speaker: "Arif (MC)", text: "Gede banget gedungnya, tapi suasananya sepi dan mencekam." },
+                    { speaker: "Arif (MC)", text: "Langsung masuk lewat pintu kaca di depan." }
+                ]);
+            } else {
+                camera.position.set(0, 1.6, -10.5);
+                rotationY = Math.PI;
+                rotationX = 0;
+            }
+        }
+
+        // ==========================================
+        // SCENE 3: DALAM GEDUNG (LOBI UTUH + RESEPSIONIS 3D FBX)
+        // ==========================================
+        function loadScene3_DalamGedung(spawnFrom = "entrance") {
+            currentSceneName = 'Dalam Gedung';
+            if (missionStep >= 5) {
+                unlockStage('ngepel_lobi');
+            } else {
+                unlockStage('dalam_gedung');
+            }
+
+            scene.remove(currentRoomGroup);
+            currentRoomGroup = new THREE.Group();
+            scene.add(currentRoomGroup);
+            interactables = [];
+            collisionBoxes = [];
+
+            scene.background = new THREE.Color(0x09090b);
+            scene.fog = new THREE.FogExp2(0x09090b, 0.035);
+            pointLight.position.set(0, 4.2, 0);
+            pointLight.intensity = 1.4;
+
+            createBox(18, 0.1, 18, 0x1e1e24, 0, -0.05, 0);
+            createBox(18, 0.1, 18, 0x111115, 0, 5.05, 0);
+            createBox(18, 5, 0.2, 0x3f3f46, 0, 2.5, -9, "", true);
+            createBox(18, 5, 0.2, 0x3f3f46, 0, 2.5, 9, "", true);
+            createBox(0.2, 5, 18, 0x3f3f46, -9, 2.5, 0, "", true);
+            createBox(0.2, 5, 7, 0x3f3f46, 9, 2.5, -5.5, "", true);
+            createBox(0.2, 5, 7, 0x3f3f46, 9, 2.5, 5.5, "", true);
+
+            const lobbyExitDoor = createBox(2.6, 2.6, 0.15, 0x0284c7, 0, 1.3, 8.85, "pintu_keluar_gedung", false, "Pintu Keluar Gedung");
+            interactables.push(lobbyExitDoor);
+
+            const smallTrashBin = createBox(0.7, 0.85, 0.7, 0x475569, 2.2, 0.425, 8.2, "tempat_sampah_kecil", true, "Tempat Sampah Kecil");
+            interactables.push(smallTrashBin);
+
+            for (let i = 0; i < 12; i++) {
+                createBox(2.8, 0.4, 0.7, 0x71717a, -7.2, 0.2 + (i*0.4), -3 - (i*0.6), "", true);
+            }
+            const stairBlock = createBox(2.9, 5, 0.2, 0x27272a, -7.2, 2.5, -10.2, "tangga_kunci", true, "Tangga (Terkunci)");
+            interactables.push(stairBlock);
+
+            // Meja Resepsionis
+            createBox(4.5, 1.1, 1.3, 0x3b2f2f, 0, 0.55, -3.5, "", true);
+
+            if (missionStep < 8) {
+                // Collider interaksi resepsionis
+                const npcCollider = createBox(1.0, 2.0, 1.0, 0xffffff, 0, 1.0, -4.3, "resepsionis", false, "Resepsionis");
+                npcCollider.visible = false;
+                interactables.push(npcCollider);
+
+                // Muat Model 3D Resepsionis (res.fbx + tekstur res.png) dari GitHub
+                if (typeof THREE.FBXLoader !== 'undefined') {
+                    const texLoader = new THREE.TextureLoader();
+                    const resTexture = texLoader.load('res.png');
+
+                    const fbxLoader = new THREE.FBXLoader();
+                    fbxLoader.load('res.fbx', (model) => {
+                        model.traverse((child) => {
+                            if (child.isMesh) {
+                                child.material = new THREE.MeshStandardMaterial({
+                                    map: resTexture,
+                                    roughness: 0.8
+                                });
+                            }
+                        });
+                        // Skala standar model FBX manusia agar pas berdiri di belakang meja
+                        model.scale.set(0.011, 0.011, 0.011);
+                        model.position.set(0, 0, -4.35);
+                        currentRoomGroup.add(model);
+                    }, undefined, (err) => {
+                        console.warn("Gagal memuat res.fbx, memakai model cadangan:", err);
+                        createBox(0.6, 1.1, 0.4, 0x1d4ed8, 0, 1.1, -4.3);
+                        createBox(0.4, 0.4, 0.4, 0xfde047, 0, 1.9, -4.3);
+                    });
+                } else {
+                    createBox(0.6, 1.1, 0.4, 0x1d4ed8, 0, 1.1, -4.3);
+                    createBox(0.4, 0.4, 0.4, 0xfde047, 0, 1.9, -4.3);
+                }
+            } else {
+                const notePaper = createBox(0.55, 0.04, 0.45, 0xffffff, 0, 1.12, -3.3, "surat_meja", false, "Surat di Meja");
+                interactables.push(notePaper);
+            }
+
+            const mopStand = createBox(0.8, 1.4, 0.8, 0x27272a, -7.8, 0.7, 7.8, "tempat_pel", true, "Tempat Alat Pel");
+            interactables.push(mopStand);
+
+            createBox(16, 0.1, 4.2, 0x1e1e24, 17, -0.05, 0);
+            createBox(16, 0.1, 4.2, 0x111115, 17, 5.05, 0);
+            createBox(16, 5, 0.2, 0x3f3f46, 17, 2.5, -2.1, "", true);
+            createBox(16, 5, 0.2, 0x3f3f46, 17, 2.5, 2.1, "", true);
+            createBox(0.2, 5, 4.2, 0x3f3f46, 25, 2.5, 0, "", true);
+
+            const door1 = createBox(1.1, 2.2, 0.15, 0x522713, 13, 1.1, -2.0, "pintu_kunci", false, "Pintu Terkunci");
+            const door2 = createBox(1.1, 2.2, 0.15, 0x522713, 19, 1.1, 2.0, "pintu_kunci", false, "Pintu Terkunci");
+            interactables.push(door1, door2);
+
+            const warehouseDoor = createBox(0.2, 2.4, 1.4, 0xd97706, 24.85, 1.2, 0, "pintu_gudang", false, "Pintu Gudang");
+            interactables.push(warehouseDoor);
+
+            if (missionStep === 5) {
+                const stain1 = createBox(1.1, 0.04, 1.1, 0x050505, -2.5, 0.02, 2.0, "noda_lantai", false, "Noda Lantai");
+                const stain2 = createBox(1.1, 0.04, 1.1, 0x050505, 4.0, 0.02, 0.0, "noda_lantai", false, "Noda Lantai");
+                const stain3 = createBox(1.1, 0.04, 1.1, 0x050505, 14.5, 0.02, 0.0, "noda_lantai", false, "Noda Lantai");
+                interactables.push(stain1, stain2, stain3);
+            }
+
+            if (spawnFrom === "entrance") {
+                camera.position.set(0, 1.6, 6.5);
+                rotationY = 0;
+                rotationX = 0;
+
+                if (missionStep < 4) {
+                    missionStep = 4;
+                    missionText.innerText = "Misi: Bicara dengan Resepsionis.";
+                    setTimeout(() => {
+                        startDialog([
+                            { speaker: "Resepsionis", text: "Selamat datang, ada yang bisa saya bantu?" },
+                            { speaker: "Arif (MC)", text: "Saya yang mau lamar kerja." },
+                            { speaker: "Resepsionis", text: "Oh, kamu Arif ya? Yang lamar jadi OB (Office Boy)?" },
+                            { speaker: "Arif (MC)", text: "Iya, saya orangnya." },
+                            { speaker: "Resepsionis", text: "Kamu bisa langsung kerja hari ini. Tolong rapikan dus-dus di gudang ujung lorong kanan ya." }
+                        ], () => {
+                            missionText.innerText = "Misi: Pergi ke gudang di ujung lorong kanan.";
+                        });
+                    }, 600);
+                } else if (missionStep === 8 && trashDisposed) {
+                    missionStep = 9;
+                    missionText.innerText = "Misi: Lapor pulang ke Resepsionis.";
+                    startDialog([
+                        { speaker: "Arif (MC)", text: "Loh? Ke mana perginya si resepsionis? Kok mejanya kosong?" },
+                        { speaker: "Arif (MC)", text: "Kayaknya ada kertas surat di atas mejanya..." }
+                    ]);
+                }
+            } else if (spawnFrom === "warehouse") {
+                camera.position.set(23.5, 1.6, 0);
+                rotationY = Math.PI / 2;
+                rotationX = 0;
+
+                if (missionStep === 5) {
+                    attachHeldItem("mop");
+                    missionText.innerText = "Misi: Bersihkan noda tumpahan (0/3)";
+                    startDialog([
+                        { speaker: "Arif (MC)", text: "Dus gudang udah rapi. Sekarang sekalian pel 3 noda tumpahan di lantai lorong dan lobi." }
+                    ]);
+                }
+            }
+        }
+
+        // ==========================================
+        // SCENE 4: DALAM GUDANG
+        // ==========================================
+        function loadScene4_Gudang() {
+            currentSceneName = 'Dalam Gudang';
+            unlockStage('dalam_gudang');
+            scene.remove(currentRoomGroup);
+            currentRoomGroup = new THREE.Group();
+            scene.add(currentRoomGroup);
+            interactables = [];
+            collisionBoxes = [];
+            isHoldingBox = false;
+            boxesStored = 0;
+            hasMop = false;
+            clearHeldItem();
+
+            scene.background = new THREE.Color(0x0c0a09);
+            scene.fog = new THREE.FogExp2(0x0c0a09, 0.05);
+            pointLight.position.set(0, 3.8, 0);
+            pointLight.intensity = 1.5;
+
+            createBox(12, 0.1, 12, 0x292524, 0, -0.05, 0);
+            createBox(12, 0.1, 12, 0x1c1917, 0, 4.05, 0);
+            createBox(12, 4, 0.2, 0x44403c, 0, 2, -6, "", true);
+            createBox(12, 4, 0.2, 0x44403c, 0, 2, 6, "", true);
+            createBox(0.2, 4, 12, 0x44403c, -6, 2, 0, "", true);
+            createBox(0.2, 4, 12, 0x44403c, 6, 2, 0, "", true);
+
+            const exitWarehouseDoor = createBox(1.2, 2.3, 0.15, 0x78350f, 0, 1.15, 5.85, "keluar_gudang", false, "Pintu Keluar Gudang");
+            interactables.push(exitWarehouseDoor);
+
+            createOpenRack(5.2, 2.5, 1.1, 0, -4.8, true);
+            createBox(0.7, 0.7, 0.7, 0x92400e, -1.8, 2.65, -4.8);
+            createBox(0.7, 0.7, 0.7, 0x92400e, -0.9, 2.65, -4.8);
+            createBox(0.7, 0.7, 0.7, 0x92400e, 1.5, 2.65, -4.8);
+
+            createOpenRack(1.1, 2.5, 4.5, -4.8, -1.5, true);
+            createOpenRack(1.1, 2.5, 4.5, 4.8, -1.5, true);
+
+            // Alat Pel Realistis di Pojok
+            const mopGroup = new THREE.Group();
+            mopGroup.position.set(-5.1, 0, -5.1);
+            mopGroup.name = "alat_pel";
+
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.9, 0.08), new THREE.MeshStandardMaterial({ color: 0x85581a }));
+            handle.position.y = 1.15;
+            const holder = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.15), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+            holder.position.y = 0.25;
+            const cloth1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.2), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+            cloth1.position.y = 0.11;
+            const cloth2 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.25), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+            cloth2.position.y = 0.11;
+            mopGroup.add(handle, holder, cloth1, cloth2);
+
+            const mopCollider = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), new THREE.MeshBasicMaterial({ visible: false }));
+            mopCollider.position.y = 1.1;
+            mopCollider.name = "alat_pel";
+            mopCollider.userData.label = "Alat Pel";
+            mopGroup.add(mopCollider);
+
+            currentRoomGroup.add(mopGroup);
+            interactables.push(mopCollider);
+
+            const rackTarget = createBox(5.2, 2.2, 1.4, 0xffffff, 0, 1.1, -4.6, "rak_dus", false, "Rak Penyimpanan");
+            rackTarget.visible = false;
+            interactables.push(rackTarget);
+
+            const box1 = createBox(0.75, 0.75, 0.75, 0xd97706, -2.5, 0.375, 1.5, "dus_lantai", false, "Kardus");
+            const box2 = createBox(0.75, 0.75, 0.75, 0xd97706, 2.2, 0.375, 0.5, "dus_lantai", false, "Kardus");
+            const box3 = createBox(0.75, 0.75, 0.75, 0xd97706, -0.8, 0.375, -1.2, "dus_lantai", false, "Kardus");
+            interactables.push(box1, box2, box3);
+
+            camera.position.set(0, 1.6, 4.2);
+            rotationY = 0;
+            rotationX = 0;
+
+            missionText.innerText = "Misi: Rapikan dus ke rak (0/3)";
+            startDialog([
+                { speaker: "Arif (MC)", text: "Oh, ini gudangnya. Lumayan berantakan juga ya." },
+                { speaker: "Arif (MC)", text: "Ada 3 dus yang berserakan di lantai. Harus kuangkat satu-satu ke rak depan." }
+            ]);
+        }
+
+        // ==========================================
+        // DETEKSI CROSSHAIR
+        // ==========================================
+        function updateCrosshairTarget() {
+            if (isEnding || isPaused || !isGameStarted || isCleaningAnim) return;
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const intersects = raycaster.intersectObjects(interactables, false);
+
+            let found = null;
+            for (let i = 0; i < intersects.length; i++) {
+                if (intersects[i].distance <= 3.8 && intersects[i].object.parent) {
+                    found = intersects[i].object;
+                    break;
+                }
+            }
+
+            if (found && found.userData && found.userData.label) {
+                currentLookedObj = found;
+                targetLabel.innerText = found.userData.label;
+                targetLabel.style.display = 'block';
+            } else {
+                currentLookedObj = null;
+                targetLabel.style.display = 'none';
+            }
+        }
+
+        // ==========================================
+        // TOMBOL AKSI & LOGIKA UTAMA
+        // ==========================================
+        const btnInteract = document.getElementById('btnInteract');
+
+        function handleInteractAction() {
+            if (isEnding || isPaused || !isGameStarted || isCleaningAnim) return;
+
+            btnInteract.classList.add('pressed');
+            setTimeout(() => btnInteract.classList.remove('pressed'), 120);
+
+            let closestObj = currentLookedObj;
+            if (!closestObj) {
+                let minDist = 3.2;
+                interactables.forEach(obj => {
+                    if (!obj.parent) return;
+                    let worldPos = new THREE.Vector3();
+                    obj.getWorldPosition(worldPos);
+                    let d = camera.position.distanceTo(worldPos);
+                    if (d < minDist) {
+                        minDist = d;
+                        closestObj = obj;
+                    }
+                });
+            }
+
+            if (!closestObj) {
+                startDialog([{ speaker: "Arif (MC)", text: "Tidak ada yang bisa diinteraksi di sini." }]);
+                return;
+            }
+
+            const name = closestObj.name;
+
+            // --- SCENE 1: KOS ---
+            if (currentSceneName === 'Kamar Kos') {
+                if (name === "kamar_mandi" && missionStep === 0) {
+                    fadeTransition(() => {
+                        missionStep = 1;
+                        missionText.innerText = "Misi: Makan di dapur kecil.";
+                        startDialog([{ speaker: "Arif (MC)", text: "Seger banget. Sekarang jalan ke ruang makan di belakang untuk sarapan." }]);
+                    });
+                } else if (name === "dapur" && missionStep === 1) {
+                    fadeTransition(() => {
+                        missionStep = 2;
+                        missionText.innerText = "Misi: Keluar kos lewat pintu belakang.";
+                        startDialog([{ speaker: "Arif (MC)", text: "Kenyang. Waktunya berangkat kerja!" }]);
+                    });
+                } else if (name === "pintu_keluar" && missionStep >= 2) {
+                    fadeTransition(() => { loadScene2_LuarGedung(false); });
+                }
+            }
+            // --- SCENE 2: LUAR GEDUNG ---
+            else if (currentSceneName === 'Depan Kantor') {
+                if (name === "masuk_gedung") {
+                    fadeTransition(() => { loadScene3_DalamGedung("entrance"); });
+                }
+                else if (name === "tempat_sampah_besar") {
+                    if (missionStep === 8 && hasTrashBag) {
+                        hasTrashBag = false;
+                        trashDisposed = true;
+                        clearHeldItem();
+                        missionText.innerText = "Misi: Masuk kembali ke lobi untuk lapor pulang.";
+                        startDialog([
+                            { speaker: "Arif (MC)", text: "Sampah udah dibuang ke tempat sampah besar." },
+                            { speaker: "Arif (MC)", text: "Sekarang masuk lagi ke lobi buat pamit pulang ke resepsionis." }
+                        ]);
+                    } else if (trashDisposed) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Sampahnya sudah dibuang tadi." }]);
+                    } else {
+                        startDialog([{ speaker: "Arif (MC)", text: "Tempat sampah besar gedung." }]);
+                    }
+                }
+            }
+            // --- SCENE 3: DALAM GEDUNG ---
+            else if (currentSceneName === 'Dalam Gedung') {
+                if (name === "resepsionis") {
+                    startDialog([{ speaker: "Resepsionis", text: "Gudangnya ada di ujung lorong sebelah kanan, Mas Arif." }]);
+                } else if (name === "tangga_kunci") {
+                    startDialog([{ speaker: "Arif (MC)", text: "Tangga atas ditutup rapat. Belum boleh naik." }]);
+                } else if (name === "pintu_kunci") {
+                    startDialog([{ speaker: "Arif (MC)", text: "Pintunya terkunci." }]);
+                } else if (name === "pintu_gudang") {
+                    if (missionStep === 4) {
+                        fadeTransition(() => { loadScene4_Gudang(); });
+                    } else {
+                        startDialog([{ speaker: "Arif (MC)", text: "Gudang sudah dirapikan tadi." }]);
+                    }
+                }
+                // NGEPEL NODA (ANIMASI SAPU KIRI-KANAN 2 DETIK)
+                else if (name === "noda_lantai" && missionStep === 5) {
+                    isCleaningAnim = true;
+                    targetLabel.style.display = 'none';
+                    missionText.innerText = "Sedang mengepel noda...";
+
+                    let startTime = Date.now();
+                    let targetObj = closestObj;
+                    
+                    function animateMopSweep() {
+                        let elapsed = Date.now() - startTime;
+                        if (elapsed < 2000) {
+                            if (heldItemMesh) {
+                                heldItemMesh.rotation.y = Math.sin(elapsed * 0.015) * 0.35;
+                            }
+                            requestAnimationFrame(animateMopSweep);
+                        } else {
+                            if (heldItemMesh) heldItemMesh.rotation.y = 0;
+                            currentRoomGroup.remove(targetObj);
+                            interactables = interactables.filter(item => item !== targetObj);
+                            mopsCleaned++;
+                            isCleaningAnim = false;
+                            
+                            missionText.innerText = `Misi: Bersihkan noda tumpahan (${mopsCleaned}/3)`;
+                            if (mopsCleaned >= 3) {
+                                missionStep = 6;
+                                missionText.innerText = "Misi: Simpan kembali alat pel ke tempatnya.";
+                                startDialog([{ speaker: "Arif (MC)", text: "Semua noda sudah bersih kinclong! Sekarang simpan alat pel ke tempatnya di sudut lobi." }]);
+                            }
+                        }
+                    }
+                    animateMopSweep();
+                }
+                // Simpan Alat Pel
+                else if (name === "tempat_pel") {
+                    if (missionStep === 5) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Noda di lantai lobi & lorong belum semuanya dibersihkan!" }]);
+                    } else if (missionStep === 6) {
+                        clearHeldItem();
+                        createBox(0.08, 1.8, 0.08, 0x85581a, -7.8, 0.9, 7.8);
+                        missionStep = 7;
+                        missionText.innerText = "Misi: Buang sampah di luar gedung.";
+                    } else {
+                        startDialog([{ speaker: "Arif (MC)", text: "Tempat penyimpanan alat kebersihan." }]);
+                    }
+                }
+                // Ambil Sampah dari Tempat Sampah Kecil
+                else if (name === "tempat_sampah_kecil") {
+                    if (missionStep === 7) {
+                        hasTrashBag = true;
+                        missionStep = 8;
+                        attachHeldItem("trash");
+                        missionText.innerText = "Misi: Keluar gedung dan buang sampah ke tong sampah besar.";
+                        startDialog([{ speaker: "Arif (MC)", text: "Kantong sampah sudah diambil. Sekarang keluar gedung lewat pintu lobi untuk membuangnya." }]);
+                    } else {
+                        startDialog([{ speaker: "Arif (MC)", text: "Tempat sampah kecil di samping pintu keluar lobi." }]);
+                    }
+                }
+                // Pintu Keluar Gedung
+                else if (name === "pintu_keluar_gedung") {
+                    if (missionStep === 6 || missionStep === 7) {
+                        fadeTransition(() => {
+                            loadScene1_Kos(true);
+                        });
+                    }
+                    else if (missionStep === 8 && hasTrashBag) {
+                        fadeTransition(() => { loadScene2_LuarGedung(true); });
+                    }
+                    else if (missionStep === 9) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Baca dulu surat di atas meja resepsionis sebelum pulang!" }]);
+                    }
+                    else if (missionStep === 10) {
+                        showFinalEndingScreen("HARI 1 SELESAI\n\n(Pekerjaan Hari Pertama Berhasil)", true);
+                    }
+                    else {
+                        startDialog([{ speaker: "Arif (MC)", text: "Kerjaan hari ini belum selesai, belum waktunya pulang." }]);
+                    }
+                }
+                // Surat di Meja Resepsionis
+                else if (name === "surat_meja" && missionStep === 9) {
+                    startDialog([
+                        { speaker: "Catatan di Meja", text: "'Untuk Arif (OB Baru): Kerja bagus hari ini. Saya pulang duluan karena ada urusan mendadak. Pastikan pintu depan tertutup rapat saat kamu pulang. Sampai jumpa besok.'" },
+                        { speaker: "Arif (MC)", text: "Oh, ternyata udah pulang duluan... Ya sudahlah, aku juga capek banget. Waktunya pulang ke kos lewat pintu keluar." }
+                    ], () => {
+                        missionStep = 10;
+                        missionText.innerText = "Misi: Keluar gedung untuk pulang ke kos.";
+                    });
+                }
+            }
+            // --- SCENE 4: GUDANG ---
+            else if (currentSceneName === 'Dalam Gudang') {
+                if (name === "alat_pel") {
+                    if (isHoldingBox) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Taruh dulu kardus yang lagi kupegang ke rak!" }]);
+                        return;
+                    }
+                    hasMop = true;
+                    if (closestObj.parent && closestObj.parent.name === "alat_pel") {
+                        currentRoomGroup.remove(closestObj.parent);
+                    }
+                    interactables = interactables.filter(item => item !== closestObj);
+                    targetLabel.style.display = 'none';
+                    attachHeldItem("mop");
+
+                    if (boxesStored >= 3) {
+                        missionText.innerText = "Misi: Keluar gudang untuk mengepel lantai lobi.";
+                        startDialog([{ speaker: "Arif (MC)", text: "Alat pel sudah kupegang dan semua dus beres! Sekarang keluar gudang lewat pintu belakang." }]);
+                    } else {
+                        missionText.innerText = `Misi: Rapikan dus ke rak (${boxesStored}/3)`;
+                        startDialog([{ speaker: "Arif (MC)", text: "Alat pel sudah kupegang. Sekarang selesaikan susun dus ke rak." }]);
+                    }
+                }
+                else if (name === "dus_lantai") {
+                    if (isHoldingBox) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Aku lagi bawa satu dus. Taruh ke rak depan dulu!" }]);
+                    } else {
+                        isHoldingBox = true;
+                        currentRoomGroup.remove(closestObj);
+                        interactables = interactables.filter(item => item !== closestObj);
+                        targetLabel.style.display = 'none';
+                        attachHeldItem("box");
+                        missionText.innerText = `Misi: Taruh dus ke rak (${boxesStored}/3)`;
+                    }
+                }
+                else if (name === "rak_dus") {
+                    if (!isHoldingBox) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Ambil dus yang berserakan di lantai dulu." }]);
+                    } else {
+                        isHoldingBox = false;
+                        clearHeldItem();
+                        boxesStored++;
+                        
+                        let posX = -2.2 + (boxesStored * 1.1);
+                        createBox(0.75, 0.75, 0.75, 0xd97706, posX, 1.66, -4.8);
+
+                        if (boxesStored >= 3) {
+                            if (!hasMop) {
+                                missionText.innerText = "Misi: Ambil alat pel di pojok kiri gudang.";
+                                startDialog([{ speaker: "Arif (MC)", text: "Semua dus sudah rapi di rak! Sekarang ambil alat pel di pojok kiri sebelum keluar." }]);
+                            } else {
+                                missionText.innerText = "Misi: Keluar gudang untuk mengepel lantai lobi.";
+                                startDialog([{ speaker: "Arif (MC)", text: "Semua dus rapi dan alat pel sudah di tangan. Waktunya keluar gudang!" }]);
+                            }
+                        } else {
+                            missionText.innerText = `Misi: Rapikan dus ke rak (${boxesStored}/3)`;
+                        }
+                    }
+                }
+                else if (name === "keluar_gudang") {
+                    if (boxesStored < 3) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Masih ada dus yang belum dirapikan ke rak!" }]);
+                    } else if (!hasMop) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Ambil alat pel di pojok gudang dulu sebelum keluar!" }]);
+                    } else {
+                        missionStep = 5;
+                        fadeTransition(() => { loadScene3_DalamGedung("warehouse"); });
+                    }
+                }
+            }
+        }
+
+        btnInteract.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleInteractAction();
+        });
+        btnInteract.addEventListener('click', (e) => {
+            if (e.pointerType !== 'touch') handleInteractAction();
+        });
+
+        // ==========================================
+        // KONTROL ANALOG & KAMERA
+        // ==========================================
+        let moveForward = 0, moveSideways = 0;
+        let rotationX = 0, rotationY = 0, sensitivity = 1.5;
+
+        document.getElementById('sensRange').addEventListener('input', (e) => {
+            sensitivity = parseFloat(e.target.value);
+        });
+
+        const stick = document.getElementById('joystickStick');
+        const base = document.getElementById('joystickBase');
+        let joystickTouchId = null;
+
+        base.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (joystickTouchId === null) {
+                joystickTouchId = e.changedTouches[0].identifier;
+                updateJoystick(e.changedTouches[0]);
+            }
+        });
+        window.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joystickTouchId) updateJoystick(e.changedTouches[i]);
+            }
+        });
+        window.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joystickTouchId) {
+                    joystickTouchId = null;
+                    stick.style.transform = `translate(0px, 0px)`;
+                    moveForward = 0; moveSideways = 0;
+                }
+            }
+        });
+        function updateJoystick(touch) {
+            let baseRect = base.getBoundingClientRect();
+            let dx = touch.clientX - (baseRect.left + baseRect.width / 2);
+            let dy = touch.clientY - (baseRect.top + baseRect.height / 2);
+            let dist = Math.sqrt(dx * dx + dy * dy), maxDist = 35;
+            if (dist > maxDist) { dx = (dx/dist)*maxDist; dy = (dy/dist)*maxDist; }
+            stick.style.transform = `translate(${dx}px, ${dy}px)`;
+            moveForward = -dy / maxDist; moveSideways = dx / maxDist;
+        }
+
+        let lookTouchId = null, lastX = 0, lastY = 0;
+        window.addEventListener('touchstart', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                let t = e.changedTouches[i];
+                if (t.clientX > window.innerWidth / 2 && t.target.id !== 'btnInteract' && t.target.id !== 'sensRange' && t.target.id !== 'btn-settings' && lookTouchId === null) {
+                    lookTouchId = t.identifier;
+                    lastX = t.clientX;
+                    lastY = t.clientY;
+                }
+            }
+        });
+        window.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                let t = e.changedTouches[i];
+                if (t.identifier === lookTouchId) {
+                    rotationY -= (t.clientX - lastX) * 0.006 * sensitivity;
+                    rotationX -= (t.clientY - lastY) * 0.006 * sensitivity;
+                    rotationX = Math.max(-Math.PI/2.2, Math.min(Math.PI/2.2, rotationX));
+                    lastX = t.clientX;
+                    lastY = t.clientY;
+                }
+            }
+        });
+        window.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === lookTouchId) {
+                    lookTouchId = null;
+                }
+            }
+        });
+
+        function checkCollision(px, pz) {
+            let radius = 0.35;
+            for (let box of collisionBoxes) {
+                if (px + radius > box.minX && px - radius < box.maxX &&
+                    pz + radius > box.minZ && pz - radius < box.maxZ) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isGameStarted && !isPaused && !isEnding) {
+                let speed = 0.045;
+                let dir = new THREE.Vector3();
+                camera.getWorldDirection(dir);
+                dir.y = 0; dir.normalize();
+                let sideDir = new THREE.Vector3(-dir.z, 0, dir.x);
+
+                let moveX = (dir.x * moveForward + sideDir.x * moveSideways) * speed;
+                let moveZ = (dir.z * moveForward + sideDir.z * moveSideways) * speed;
+
+                let targetX = camera.position.x + moveX;
+                let targetZ = camera.position.z + moveZ;
+
+                if (!checkCollision(targetX, camera.position.z)) {
+                    camera.position.x = targetX;
+                }
+                if (!checkCollision(camera.position.x, targetZ)) {
+                    camera.position.z = targetZ;
+                }
+
+                let euler = new THREE.Euler(0, 0, 0, 'YXZ');
+                euler.y = rotationY; euler.x = rotationX;
+                camera.quaternion.setFromEuler(euler);
+
+                updateCrosshairTarget();
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
