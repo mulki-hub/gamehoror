@@ -15,6 +15,17 @@
             width: 100%; height: 100%; position: absolute;
             image-rendering: pixelated;
         }
+        /* VIGNETTE HOROR */
+        #horror-vignette {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 5;
+            box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.9);
+            transition: box-shadow 0.4s ease;
+        }
+        #horror-vignette.panic {
+            box-shadow: inset 0 0 130px rgba(153, 27, 27, 0.85);
+        }
+
         /* MAIN MENU & SCENE SELECT */
         #main-menu, #scene-select-menu {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -35,7 +46,7 @@
             font-size: 13px; color: #94a3b8; margin-bottom: 30px; letter-spacing: 1px;
         }
         .menu-btn {
-            width: 270px; padding: 12px; margin: 5px 0;
+            width: 280px; padding: 11px; margin: 4px 0;
             background: rgba(15, 23, 42, 0.9); border: 2px solid #ffffff;
             color: #ffffff; font-family: monospace; font-size: 12px; font-weight: bold;
             border-radius: 6px; cursor: pointer; transition: 0.2s;
@@ -45,7 +56,7 @@
         .menu-btn:disabled { opacity: 0.35; border-color: #555555; color: #777777; cursor: not-allowed; }
         .scene-list {
             display: flex; flex-direction: column; align-items: center;
-            max-height: 60vh; overflow-y: auto; width: 100%; margin-bottom: 15px;
+            max-height: 62vh; overflow-y: auto; width: 100%; margin-bottom: 15px;
         }
 
         @keyframes glitch {
@@ -175,13 +186,14 @@
     <div id="fade-screen">
         <div id="screen-title"></div>
         <div class="end-btn-group" id="endBtnGroup">
-            <button class="end-btn" id="btn-next-day" style="display: none; background: #dc2626; color: #fff;" onclick="startDay2()">LANJUT HARI 2</button>
+            <button class="end-btn" id="btn-next-day" style="display: none; background: #dc2626; color: #fff;" onclick="proceedToNextDay()">LANJUT HARI BERIKUTNYA</button>
             <button class="end-btn" onclick="restartGame()" id="txt-retry">MAIN LAGI</button>
             <button class="end-btn" onclick="returnToMainMenu()" id="txt-menu-ret">MENU UTAMA</button>
         </div>
     </div>
 
     <div id="canvas-container"></div>
+    <div id="horror-vignette"></div>
     <div id="crosshair"></div>
     <div id="target-label">Objek</div>
 
@@ -215,7 +227,7 @@
 
     <script>
         let currentLang = 'id';
-        const PLAYER_EYE_HEIGHT = 1.65; // POV diturunkan agar pas setara tinggi orang dewasa
+        const PLAYER_EYE_HEIGHT = 1.65;
 
         const SCENE_STAGES = [
             { id: 'kos', nameId: '1. Hari 1 - Kamar Kos', nameEn: '1. Day 1 - Boarding Room' },
@@ -224,7 +236,9 @@
             { id: 'dalam_gudang', nameId: '4. Hari 1 - Dalam Gudang', nameEn: '4. Day 1 - Warehouse' },
             { id: 'ngepel_lobi', nameId: '5. Hari 1 - Ngepel Lobi', nameEn: '5. Day 1 - Mopping Lobby' },
             { id: 'day2_lobi', nameId: '6. Hari 2 - Shift Lantai 2', nameEn: '6. Day 2 - 2nd Floor Shift' },
-            { id: 'day2_lantai2', nameId: '7. Hari 2 - Lorong Lantai 2', nameEn: '7. Day 2 - 2nd Floor Hallway' }
+            { id: 'day2_lantai2', nameId: '7. Hari 2 - Lorong Lantai 2', nameEn: '7. Day 2 - 2nd Floor Hallway' },
+            { id: 'day3_lobi', nameId: '8. Hari 3 - Tugas Ruang Arsip', nameEn: '8. Day 3 - Archive Room Task' },
+            { id: 'day3_arsip', nameId: '9. Hari 3 - Dalam Ruang Arsip', nameEn: '9. Day 3 - Inside Archive Room' }
         ];
 
         let unlockedStageIndex = parseInt(localStorage.getItem('ob_shift_malam_progress') || '0', 10);
@@ -252,7 +266,8 @@
                 toMenu: "KEMBALI KE MENU",
                 retry: "MAIN LAGI",
                 toMenuRet: "MENU UTAMA",
-                nextDay: "LANJUT HARI 2"
+                nextDay2: "LANJUT HARI 2",
+                nextDay3: "LANJUT HARI 3"
             },
             en: {
                 title: "OFFICE BOY:<br>NIGHT SHIFT",
@@ -268,7 +283,8 @@
                 toMenu: "MAIN MENU",
                 retry: "TRY AGAIN",
                 toMenuRet: "MAIN MENU",
-                nextDay: "CONTINUE TO DAY 2"
+                nextDay2: "CONTINUE TO DAY 2",
+                nextDay3: "CONTINUE TO DAY 3"
             }
         };
 
@@ -287,7 +303,6 @@
             document.getElementById('txt-to-menu').innerText = t.toMenu;
             document.getElementById('txt-retry').innerText = t.retry;
             document.getElementById('txt-menu-ret').innerText = t.toMenuRet;
-            document.getElementById('btn-next-day').innerText = t.nextDay;
             renderSceneSelectButtons();
         }
 
@@ -322,6 +337,7 @@
             document.getElementById('scene-select-menu').style.display = 'none';
         }
 
+        // Efek suara horor & degup jantung
         function playHorrorSound(type = 'scare') {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -333,20 +349,28 @@
 
                 if (type === 'scare') {
                     osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(110, ctx.currentTime);
-                    osc.frequency.exponentialRampToValueAtTime(38, ctx.currentTime + 0.9);
-                    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                    osc.frequency.setValueAtTime(115, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(34, ctx.currentTime + 0.9);
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
                     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.95);
                     osc.start();
                     osc.stop(ctx.currentTime + 1.0);
                 } else if (type === 'slam') {
                     osc.type = 'triangle';
                     osc.frequency.setValueAtTime(95, ctx.currentTime);
-                    osc.frequency.exponentialRampToValueAtTime(24, ctx.currentTime + 0.35);
-                    gain.gain.setValueAtTime(0.45, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(22, ctx.currentTime + 0.35);
+                    gain.gain.setValueAtTime(0.5, ctx.currentTime);
                     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
                     osc.start();
                     osc.stop(ctx.currentTime + 0.42);
+                } else if (type === 'heartbeat') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(55, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.18);
+                    gain.gain.setValueAtTime(0.35, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.22);
                 }
             } catch (e) {}
         }
@@ -374,15 +398,27 @@
         let interactables = [];
         let collisionBoxes = [];
 
+        // Resepsionis 3D
         let receptionistModel = null;
         let receptionistHeadBone = null;
 
+        // Variabel Horor Lantai 2 & Day 3
         let isFlickering = false;
+        let heartbeatTimer = 0;
         let horrorPeekActive = false;
         let hauntedDoorMesh = null;
         let monsterPeekGroup = null;
         let floor2NodaCleaned = 0;
 
+        // Variabel Ruang Arsip & Kunci 203 (Day 3)
+        let isHoldingPaper = false;
+        let papersFiled = 0;
+        let hasKey203 = false;
+        let door203OpenedDay3 = false;
+        let insideRoom203 = false;
+        let isCameraLocked = false;
+
+        // Variabel Umum
         let isHoldingBox = false;
         let heldItemMesh = null;
         let boxesStored = 0;
@@ -395,12 +431,14 @@
         let isPaused = false;
         let isEnding = false;
         let isCleaningAnim = false;
+        let pendingNextDay = 2;
 
         const dialogBox = document.getElementById('dialogBox');
         const dialogTitle = document.getElementById('dialogTitle');
         const dialogContent = document.getElementById('dialogContent');
         const missionText = document.getElementById('mission-text');
         const targetLabel = document.getElementById('target-label');
+        const vignetteEl = document.getElementById('horror-vignette');
         const raycaster = new THREE.Raycaster();
         let currentLookedObj = null;
 
@@ -475,6 +513,20 @@
                 const mat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
                 heldItemMesh = new THREE.Mesh(geo, mat);
                 heldItemMesh.position.set(0.35, -0.35, -0.7);
+            } else if (type === "paper") {
+                const geo = new THREE.BoxGeometry(0.3, 0.02, 0.4);
+                const mat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+                heldItemMesh = new THREE.Mesh(geo, mat);
+                heldItemMesh.position.set(0.32, -0.32, -0.6);
+                heldItemMesh.rotation.x = 0.2;
+            } else if (type === "key") {
+                heldItemMesh = new THREE.Group();
+                const ring = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6 }));
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.02), new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.6 }));
+                blade.position.y = -0.14;
+                heldItemMesh.add(ring, blade);
+                heldItemMesh.position.set(0.32, -0.32, -0.55);
+                heldItemMesh.rotation.z = -0.3;
             } else if (type === "mop") {
                 heldItemMesh = new THREE.Group();
                 const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 0.06), new THREE.MeshStandardMaterial({ color: 0x85581a }));
@@ -521,15 +573,28 @@
             }, 1000);
         }
 
-        function showFinalEndingScreen(titleText, showButtons = true, allowNextDay = false) {
+        function showFinalEndingScreen(titleText, showButtons = true, nextDayNumber = 0) {
             isEnding = true;
+            isFlickering = false;
+            vignetteEl.classList.remove('panic');
             targetLabel.style.display = 'none';
             const fade = document.getElementById('fade-screen');
             const screenTitle = document.getElementById('screen-title');
             const btnGroup = document.getElementById('endBtnGroup');
             const btnNextDay = document.getElementById('btn-next-day');
-            
-            btnNextDay.style.display = allowNextDay ? 'inline-block' : 'none';
+            const t = texts[currentLang];
+
+            if (nextDayNumber === 2) {
+                pendingNextDay = 2;
+                btnNextDay.innerText = t.nextDay2;
+                btnNextDay.style.display = 'inline-block';
+            } else if (nextDayNumber === 3) {
+                pendingNextDay = 3;
+                btnNextDay.innerText = t.nextDay3;
+                btnNextDay.style.display = 'inline-block';
+            } else {
+                btnNextDay.style.display = 'none';
+            }
 
             fade.style.pointerEvents = 'auto';
             fade.style.opacity = '1';
@@ -540,6 +605,11 @@
                     setTimeout(() => { btnGroup.style.display = 'block'; }, 900);
                 }
             }, 1000);
+        }
+
+        function proceedToNextDay() {
+            if (pendingNextDay === 2) startDay2();
+            else if (pendingNextDay === 3) startDay3();
         }
 
         function resetGameVars() {
@@ -553,6 +623,12 @@
             floor2NodaCleaned = 0;
             hasTrashBag = false;
             trashDisposed = false;
+            isHoldingPaper = false;
+            papersFiled = 0;
+            hasKey203 = false;
+            door203OpenedDay3 = false;
+            insideRoom203 = false;
+            isCameraLocked = false;
             isEnding = false;
             isPaused = false;
             isCleaningAnim = false;
@@ -562,6 +638,7 @@
             receptionistHeadBone = null;
             hauntedDoorMesh = null;
             monsterPeekGroup = null;
+            vignetteEl.classList.remove('panic');
             clearHeldItem();
             dialogBox.style.display = 'none';
             targetLabel.style.display = 'none';
@@ -585,9 +662,7 @@
 
         function startNewGame() {
             resetGameVars();
-            enterGameScreen(() => {
-                loadScene1_Kos(false);
-            });
+            enterGameScreen(() => { loadScene1_Kos(false); });
         }
 
         function startDay2() {
@@ -598,35 +673,41 @@
             unlockStage('day2_lobi');
             document.getElementById('endBtnGroup').style.display = 'none';
             document.getElementById('screen-title').style.opacity = '0';
-            fadeTransition(() => {
-                loadScene3_DalamGedung("entrance");
-            });
+            fadeTransition(() => { loadScene3_DalamGedung("entrance"); });
+        }
+
+        function startDay3() {
+            resetGameVars();
+            currentDay = 3;
+            missionStep = 30;
+            totalBoxesRequired = 6;
+            unlockStage('day3_lobi');
+            document.getElementById('endBtnGroup').style.display = 'none';
+            document.getElementById('screen-title').style.opacity = '0';
+            fadeTransition(() => { loadScene3_DalamGedung("entrance"); });
         }
 
         function launchSelectedScene(stageId) {
             resetGameVars();
             enterGameScreen(() => {
                 if (stageId === 'kos') {
-                    currentDay = 1; missionStep = 0;
-                    loadScene1_Kos(false);
+                    currentDay = 1; missionStep = 0; loadScene1_Kos(false);
                 } else if (stageId === 'depan_kantor') {
-                    currentDay = 1; missionStep = 3;
-                    loadScene2_LuarGedung(false);
+                    currentDay = 1; missionStep = 3; loadScene2_LuarGedung(false);
                 } else if (stageId === 'dalam_gedung') {
-                    currentDay = 1; missionStep = 3;
-                    loadScene3_DalamGedung("entrance");
+                    currentDay = 1; missionStep = 3; loadScene3_DalamGedung("entrance");
                 } else if (stageId === 'dalam_gudang') {
-                    currentDay = 1; missionStep = 4; totalBoxesRequired = 3;
-                    loadScene4_Gudang();
+                    currentDay = 1; missionStep = 4; totalBoxesRequired = 3; loadScene4_Gudang();
                 } else if (stageId === 'ngepel_lobi') {
-                    currentDay = 1; missionStep = 5; hasMop = true; boxesStored = 3;
-                    loadScene3_DalamGedung("warehouse");
+                    currentDay = 1; missionStep = 5; hasMop = true; boxesStored = 3; loadScene3_DalamGedung("warehouse");
                 } else if (stageId === 'day2_lobi') {
-                    currentDay = 2; missionStep = 20; totalBoxesRequired = 5;
-                    loadScene3_DalamGedung("entrance");
+                    currentDay = 2; missionStep = 20; totalBoxesRequired = 5; loadScene3_DalamGedung("entrance");
                 } else if (stageId === 'day2_lantai2') {
-                    currentDay = 2; missionStep = 21; totalBoxesRequired = 5;
-                    loadScene5_Lantai2();
+                    currentDay = 2; missionStep = 21; totalBoxesRequired = 5; loadScene5_Lantai2();
+                } else if (stageId === 'day3_lobi') {
+                    currentDay = 3; missionStep = 30; totalBoxesRequired = 6; loadScene3_DalamGedung("entrance");
+                } else if (stageId === 'day3_arsip') {
+                    currentDay = 3; missionStep = 31; totalBoxesRequired = 6; loadScene6_RuangArsip();
                 }
             });
         }
@@ -645,6 +726,8 @@
             isPaused = false;
             isEnding = false;
             isGameStarted = false;
+            isFlickering = false;
+            vignetteEl.classList.remove('panic');
             clearHeldItem();
             dialogBox.style.display = 'none';
             document.getElementById('pause-overlay').style.display = 'none';
@@ -665,13 +748,72 @@
         }
 
         function restartGame() {
-            if (currentDay === 2) {
-                startDay2();
-            } else {
-                startNewGame();
+            if (currentDay === 3) startDay3();
+            else if (currentDay === 2) startDay2();
+            else startNewGame();
+        }
+
+        // ==========================================
+        // HELPER: RESEPSIONIS (BADAN LURUS KE DEPAN + KEPALA MENOLEH)
+        // ==========================================
+        function spawnReceptionist(xPos, zPos, rotY = -Math.PI / 2) {
+            const npcCollider = createBox(1.2, 2.3, 1.2, 0xffffff, xPos, 1.15, zPos, "resepsionis", false, "Resepsionis");
+            npcCollider.visible = false;
+            interactables.push(npcCollider);
+
+            if (typeof THREE.FBXLoader !== 'undefined') {
+                const texLoader = new THREE.TextureLoader();
+                const resTexture = texLoader.load('res.png');
+
+                const fbxLoader = new THREE.FBXLoader();
+                fbxLoader.load('res.fbx', (model) => {
+                    receptionistHeadBone = null;
+                    model.traverse((child) => {
+                        if (child.isMesh) {
+                            child.material = new THREE.MeshStandardMaterial({
+                                map: resTexture,
+                                roughness: 0.8
+                            });
+                            child.frustumCulled = false;
+                        }
+                        if (child.isBone) {
+                            const bName = child.name.toLowerCase();
+                            if ((bName.includes('head') || bName.includes('kepala')) && !bName.includes('top') && !bName.includes('end')) {
+                                receptionistHeadBone = child;
+                            } else if (!receptionistHeadBone && (bName.includes('neck') || bName.includes('leher'))) {
+                                receptionistHeadBone = child;
+                            }
+                        }
+                    });
+                    
+                    model.updateMatrixWorld(true);
+                    const box = new THREE.Box3().setFromObject(model);
+                    const size = new THREE.Vector3();
+                    box.getSize(size);
+                    const rawHeight = Math.max(size.x, size.y, size.z);
+                    const targetHumanHeight = 2.35;
+                    const autoScale = rawHeight > 0 ? (targetHumanHeight / rawHeight) : 1;
+                    model.scale.set(autoScale, autoScale, autoScale);
+
+                    model.updateMatrixWorld(true);
+                    const scaledBox = new THREE.Box3().setFromObject(model);
+                    model.position.set(xPos, -scaledBox.min.y, zPos);
+                    // Putar offset -90 derajat agar badan menghadap lurus ke depan (+Z) melewati meja
+                    model.rotation.y = rotY;
+                    model.userData.baseRotY = rotY;
+
+                    receptionistModel = model;
+                    currentRoomGroup.add(model);
+                }, undefined, () => {
+                    createBox(0.65, 1.3, 0.4, 0x1d4ed8, xPos, 1.15, zPos);
+                    createBox(0.4, 0.4, 0.4, 0xfde047, xPos, 1.9, zPos);
+                });
             }
         }
 
+        // ==========================================
+        // SCENE 1: KAMAR KOS
+        // ==========================================
         function loadScene1_Kos(isBadEndingWakeup = false) {
             currentSceneName = 'Kamar Kos';
             unlockStage('kos');
@@ -750,12 +892,15 @@
                         { speaker: "Arif (MC)", text: "H-halo Pak?! Tunggu Pak, saya bisa jelasin— *Tut... tut... tut...*" }
                     ], () => {
                         camera.remove(phoneGroup);
-                        showFinalEndingScreen("BAD ENDING", true, false);
+                        showFinalEndingScreen("BAD ENDING", true, 0);
                     });
                 }, 700);
             }
         }
 
+        // ==========================================
+        // SCENE 2: DEPAN KANTOR
+        // ==========================================
         function loadScene2_LuarGedung(isNight = false) {
             currentSceneName = 'Depan Kantor';
             unlockStage('depan_kantor');
@@ -822,74 +967,12 @@
         }
 
         // ==========================================
-        // HELPER: RESEPSIONIS BESAR (ORANG DEWASA)
-        // ==========================================
-        function spawnReceptionist(xPos, zPos) {
-            const npcCollider = createBox(1.2, 2.2, 1.2, 0xffffff, xPos, 1.1, zPos, "resepsionis", false, "Resepsionis");
-            npcCollider.visible = false;
-            interactables.push(npcCollider);
-
-            if (typeof THREE.FBXLoader !== 'undefined') {
-                const texLoader = new THREE.TextureLoader();
-                const resTexture = texLoader.load('res.png');
-
-                const fbxLoader = new THREE.FBXLoader();
-                fbxLoader.load('res.fbx', (model) => {
-                    model.traverse((child) => {
-                        if (child.isMesh) {
-                            child.material = new THREE.MeshStandardMaterial({
-                                map: resTexture,
-                                roughness: 0.8
-                            });
-                            child.frustumCulled = false;
-                        }
-                        if (child.isBone) {
-                            const bName = child.name.toLowerCase();
-                            if (bName.includes('head') && !bName.includes('top') && !bName.includes('end')) {
-                                receptionistHeadBone = child;
-                            } else if (!receptionistHeadBone && bName.includes('neck')) {
-                                receptionistHeadBone = child;
-                            }
-                        }
-                    });
-                    
-                    // Diperbesar menjadi tinggi 2.35 meter agar proporsional sebagai orang dewasa di lobi
-                    model.updateMatrixWorld(true);
-                    const box = new THREE.Box3().setFromObject(model);
-                    const size = new THREE.Vector3();
-                    box.getSize(size);
-                    const rawHeight = Math.max(size.x, size.y, size.z);
-                    const targetHumanHeight = 2.35; 
-                    const autoScale = rawHeight > 0 ? (targetHumanHeight / rawHeight) : 1;
-                    model.scale.set(autoScale, autoScale, autoScale);
-
-                    model.updateMatrixWorld(true);
-                    const scaledBox = new THREE.Box3().setFromObject(model);
-                    model.position.set(xPos, -scaledBox.min.y, zPos);
-                    model.rotation.y = 0; // Pastikan badan menghadap lurus ke depan (+Z)
-
-                    receptionistModel = model;
-                    currentRoomGroup.add(model);
-                }, undefined, () => {
-                    createBox(0.65, 1.3, 0.4, 0x1d4ed8, xPos, 1.15, zPos);
-                    createBox(0.4, 0.4, 0.4, 0xfde047, xPos, 1.9, zPos);
-                });
-            } else {
-                createBox(0.65, 1.3, 0.4, 0x1d4ed8, xPos, 1.15, zPos);
-                createBox(0.4, 0.4, 0.4, 0xfde047, xPos, 1.9, zPos);
-            }
-        }
-
-        // ==========================================
-        // SCENE 3: DALAM GEDUNG (LOBI)
+        // SCENE 3: DALAM GEDUNG (LOBI DAY 1, DAY 2, DAY 3)
         // ==========================================
         function loadScene3_DalamGedung(spawnFrom = "entrance") {
             currentSceneName = 'Dalam Gedung';
-            if (currentDay === 1 && missionStep >= 5) {
-                unlockStage('ngepel_lobi');
-            } else if (currentDay === 1) {
-                unlockStage('dalam_gedung');
-            }
+            if (currentDay === 1 && missionStep >= 5) unlockStage('ngepel_lobi');
+            else if (currentDay === 1) unlockStage('dalam_gedung');
 
             scene.remove(currentRoomGroup);
             currentRoomGroup = new THREE.Group();
@@ -902,7 +985,7 @@
             scene.background = new THREE.Color(0x09090b);
             scene.fog = new THREE.FogExp2(0x09090b, 0.035);
             pointLight.position.set(0, 4.2, 0);
-            pointLight.intensity = currentDay === 2 ? 1.15 : 1.4;
+            pointLight.intensity = currentDay === 3 ? 0.95 : (currentDay === 2 ? 1.15 : 1.4);
 
             createBox(18, 0.1, 18, 0x1e1e24, 0, -0.05, 0);
             createBox(18, 0.1, 18, 0x111115, 0, 5.05, 0);
@@ -918,19 +1001,27 @@
             const smallTrashBin = createBox(0.7, 0.85, 0.7, 0x475569, 2.2, 0.425, 8.2, "tempat_sampah_kecil", true, "Tempat Sampah Kecil");
             interactables.push(smallTrashBin);
 
+            // Tangga ke Lantai 2 (Terbuka di Day 2 & Day 3)
             for (let i = 0; i < 12; i++) {
                 createBox(2.8, 0.4, 0.7, 0x71717a, -7.2, 0.2 + (i*0.4), -3 - (i*0.6), "", false);
             }
-            const stairAccess = createBox(2.9, 3.0, 1.4, 0x27272a, -7.2, 1.5, -3.2, "tangga_lantai2", true, currentDay === 2 ? "Naik ke Lantai 2" : "Tangga (Terkunci)");
+            const stairAccess = createBox(2.9, 3.0, 1.4, 0x27272a, -7.2, 1.5, -3.2, "tangga_lantai2", true, currentDay >= 2 ? "Naik ke Lantai 2" : "Tangga (Terkunci)");
             stairAccess.visible = (currentDay === 1);
             interactables.push(stairAccess);
 
-            // Meja Resepsionis disesuaikan ukurannya agar seimbang dengan resepsionis baru
+            // Meja Resepsionis
             createBox(3.4, 0.95, 1.0, 0x3b2f2f, 0, 0.475, -3.5, "", true);
 
-            if ((currentDay === 1 && missionStep < 8) || currentDay === 2) {
-                spawnReceptionist(0, -4.35);
-            } else {
+            // Kapan Resepsionis muncul di lobi:
+            // Day 1 (sebelum pulang), Day 2 (sepanjang hari), Day 3 (awal masuk & setelah peristiwa Kamar 203)
+            const showReceptionist = 
+                (currentDay === 1 && missionStep < 8) ||
+                (currentDay === 2) ||
+                (currentDay === 3 && missionStep !== 32);
+
+            if (showReceptionist) {
+                spawnReceptionist(0, -4.35, -Math.PI / 2);
+            } else if (currentDay === 1 && missionStep >= 8) {
                 const notePaper = createBox(0.55, 0.04, 0.45, 0xffffff, 0, 0.97, -3.3, "surat_meja", false, "Surat di Meja");
                 interactables.push(notePaper);
             }
@@ -938,6 +1029,7 @@
             const mopStand = createBox(0.8, 1.4, 0.8, 0x27272a, -7.8, 0.7, 7.8, "tempat_pel", true, "Tempat Alat Pel");
             interactables.push(mopStand);
 
+            // Lorong Kanan ke Gudang & Ruang Arsip
             createBox(16, 0.1, 4.2, 0x1e1e24, 17, -0.05, 0);
             createBox(16, 0.1, 4.2, 0x111115, 17, 5.05, 0);
             createBox(16, 5, 0.2, 0x3f3f46, 17, 2.5, -2.1, "", true);
@@ -945,8 +1037,9 @@
             createBox(0.2, 5, 4.2, 0x3f3f46, 25, 2.5, 0, "", true);
 
             const door1 = createBox(1.1, 2.2, 0.15, 0x522713, 13, 1.1, -2.0, "pintu_kunci", false, "Pintu Terkunci");
-            const door2 = createBox(1.1, 2.2, 0.15, 0x522713, 19, 1.1, 2.0, "pintu_kunci", false, "Pintu Terkunci");
-            interactables.push(door1, door2);
+            // Pintu di sebelah gudang (Z = 2.0, X = 21.5) adalah Ruang Arsip!
+            const archiveDoor = createBox(1.2, 2.2, 0.15, currentDay === 3 ? 0x0284c7 : 0x522713, 21.5, 1.1, 2.0, "pintu_arsip", false, currentDay === 3 ? "Pintu Ruang Arsip" : "Ruang Arsip (Terkunci)");
+            interactables.push(door1, archiveDoor);
 
             const warehouseDoor = createBox(0.2, 2.4, 1.4, 0xd97706, 24.85, 1.2, 0, "pintu_gudang", false, "Pintu Gudang");
             interactables.push(warehouseDoor);
@@ -958,6 +1051,7 @@
                 interactables.push(stain1, stain2, stain3);
             }
 
+            // POSISI SPAWN & DIALOG PER HARI
             if (spawnFrom === "entrance") {
                 camera.position.set(0, PLAYER_EYE_HEIGHT, 6.5);
                 rotationY = 0;
@@ -997,6 +1091,28 @@
                             { speaker: "Arif (MC)", text: "Baik, saya naik ke Lantai 2 sekarang." }
                         ]);
                     }, 500);
+                } else if (currentDay === 3) {
+                    missionStep = 31;
+                    missionText.innerText = "Misi: Bersihkan Ruang Arsip di sebelah pintu gudang.";
+                    setTimeout(() => {
+                        startDialog([
+                            { speaker: "Resepsionis", text: "Malam ketiga, Arif. Malam ini tolong bersihkan Ruang Arsip." },
+                            { speaker: "Resepsionis", text: "Pintunya ada di lorong kanan tepat di sebelah pintu gudang. Banyak berkas berserakan di lantai, susun kembali ke lemarinya." },
+                            { speaker: "Arif (MC)", text: "Siap, Pak. Saya langsung ke Ruang Arsip." }
+                        ]);
+                    }, 500);
+                }
+            } else if (spawnFrom === "archive") {
+                camera.position.set(21.5, PLAYER_EYE_HEIGHT, 0.8);
+                rotationY = Math.PI / 2;
+                rotationX = 0;
+
+                if (currentDay === 3 && missionStep === 32) {
+                    missionText.innerText = "Misi: Naik ke Lantai 2 dan buka Kamar 203.";
+                    startDialog([
+                        { speaker: "Arif (MC)", text: "Loh... sepi banget lobi? Ke mana perginya si Resepsionis? Meja depannya kosong..." },
+                        { speaker: "Arif (MC)", text: "Mumpung nggak ada siapa-siapa, aku penasaran banget sama Kamar 203 di Lantai 2. Mending langsung cek pakai kunci cadangan ini!" }
+                    ]);
                 }
             } else if (spawnFrom === "stairs") {
                 camera.position.set(-5.0, PLAYER_EYE_HEIGHT, -2.5);
@@ -1018,12 +1134,17 @@
                     startDialog([
                         { speaker: "Arif (MC)", text: "Semua 5 dus di gudang udah rapi. Mending langsung pulang sekarang sebelum makin larut!" }
                     ]);
+                } else if (currentDay === 3 && missionStep === 34) {
+                    missionText.innerText = "Misi: Lapor pulang ke Resepsionis di lobi.";
+                    startDialog([
+                        { speaker: "Arif (MC)", text: "Semua dus di gudang beres. Tinggal lapor ke Resepsionis lalu cepat-cepat pulang." }
+                    ]);
                 }
             }
         }
 
         // ==========================================
-        // SCENE 4: DALAM GUDANG
+        // SCENE 4: DALAM GUDANG (DAY 1 = 3, DAY 2 = 5, DAY 3 = 6)
         // ==========================================
         function loadScene4_Gudang() {
             currentSceneName = 'Dalam Gudang';
@@ -1096,9 +1217,9 @@
 
             const boxPositions = [
                 [-2.5, 1.5], [2.2, 0.5], [-0.8, -1.2],
-                [1.8, 2.4], [-2.0, -2.2]
+                [1.8, 2.4], [-2.0, -2.2], [0.5, 2.8]
             ];
-            totalBoxesRequired = currentDay === 2 ? 5 : 3;
+            totalBoxesRequired = currentDay === 3 ? 6 : (currentDay === 2 ? 5 : 3);
 
             for (let i = 0; i < totalBoxesRequired; i++) {
                 const b = createBox(0.75, 0.75, 0.75, 0xd97706, boxPositions[i][0], 0.375, boxPositions[i][1], "dus_lantai", false, "Kardus");
@@ -1110,7 +1231,11 @@
             rotationX = 0;
 
             missionText.innerText = `Misi: Rapikan dus ke rak (0/${totalBoxesRequired})`;
-            if (currentDay === 2) {
+            if (currentDay === 3) {
+                startDialog([
+                    { speaker: "Arif (MC)", text: "Ada 6 dus kiriman di gudang malam ini. Beresin cepat biar bisa segera pulang." }
+                ]);
+            } else if (currentDay === 2) {
                 startDialog([
                     { speaker: "Arif (MC)", text: "Malam ini kiriman barang lebih banyak, ada 5 dus di lantai." },
                     { speaker: "Arif (MC)", text: "Cepetan beresin semua ke rak biar bisa langsung pulang." }
@@ -1124,12 +1249,11 @@
         }
 
         // ==========================================
-        // SCENE 5: LANTAI 2 (DENGAN KUSEN PINTU & RUANGAN GELAP)
+        // SCENE 5: LANTAI 2 (DAY 2 HOROR + DAY 3 BUKA KAMAR 203)
         // ==========================================
         function loadScene5_Lantai2() {
             currentSceneName = 'Lantai 2';
-            currentDay = 2;
-            unlockStage('day2_lantai2');
+            if (currentDay === 2) unlockStage('day2_lantai2');
             scene.remove(currentRoomGroup);
             currentRoomGroup = new THREE.Group();
             scene.add(currentRoomGroup);
@@ -1142,6 +1266,9 @@
             hauntedDoorMesh = null;
             monsterPeekGroup = null;
             floor2NodaCleaned = 0;
+            door203OpenedDay3 = false;
+            insideRoom203 = false;
+            isCameraLocked = false;
 
             scene.background = new THREE.Color(0x050508);
             scene.fog = new THREE.FogExp2(0x050508, 0.048);
@@ -1152,109 +1279,197 @@
             createBox(6, 0.1, 28, 0x111115, 0, 4.05, -10);
             createBox(6, 4, 0.2, 0x3f3f46, 0, 2, 4, "", true);
             createBox(6, 4, 0.2, 0x3f3f46, 0, 2, -24, "", true);
-            createBox(0.2, 4, 28, 0x475569, -3, 2, -10, "", true);
-            createBox(0.2, 4, 28, 0x475569, 3, 2, -10, "", true);
+            createBox(0.2, 4, 28, 0x475569, 3, 2, -10, "", true); // Dinding Kanan Full
 
+            // Dinding Kiri dibagi menjadi 2 segmen agar di posisi Kamar 203 (Z = -5.4 sampai -6.6) ADA BUKAAN RUANGAN SUNGGUHAN!
+            createBox(0.2, 4, 9.4, 0x475569, -3, 2, -0.7, "", true);   // Z: +4.0 sampai -5.4
+            createBox(0.2, 4, 17.4, 0x475569, -3, 2, -15.3, "", true); // Z: -6.6 sampai -24.0
+            createBox(0.2, 1.8, 1.2, 0x475569, -3, 3.1, -6.0, "", true); // Tembok atas pintu Kamar 203
+
+            // RUANGAN DALAM KAMAR 203 SUNGGUHAN (4m x 4m di sebelah kiri lorong)
+            createBox(4.0, 0.1, 4.0, 0x17171c, -5.0, -0.05, -6.0); // Lantai Kamar 203
+            createBox(4.0, 0.1, 4.0, 0x09090b, -5.0, 4.05, -6.0);  // Plafon Kamar 203
+            createBox(0.2, 4, 4.0, 0x27272a, -7.0, 2, -6.0, "", true); // Dinding belakang kamar
+            createBox(4.0, 4, 0.2, 0x27272a, -5.0, 2, -4.0, "", true); // Dinding sisi depan kamar
+            createBox(4.0, 4, 0.2, 0x27272a, -5.0, 2, -8.0, "", true); // Dinding sisi belakang kamar
+            // Perabotan tua di dalam Kamar 203
+            createBox(1.8, 0.45, 1.1, 0x1e293b, -6.0, 0.225, -6.8, "", true); // Kasur tua
+            createBox(0.8, 1.6, 0.6, 0x3f2e21, -6.4, 0.8, -4.5, "", true);   // Lemari kecil tua
+
+            // Pintu Kamar 203 dengan engsel
+            const doorPivot = new THREE.Group();
+            doorPivot.position.set(-2.95, 0, -5.4);
+            const dMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.14, 2.2, 1.2),
+                new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.7 })
+            );
+            dMesh.position.set(0, 1.1, -0.6);
+            dMesh.name = "pintu_kamar_horor";
+            dMesh.userData.label = currentDay === 3 ? "Kamar 203 (Gunakan Kunci)" : "Kamar 203";
+            doorPivot.add(dMesh);
+            currentRoomGroup.add(doorPivot);
+            interactables.push(dMesh);
+            hauntedDoorMesh = doorPivot;
+
+            // Monster Character_Monster.fbx + Character_Monster.png di dalam Kamar 203 (khusus Day 2)
+            monsterPeekGroup = new THREE.Group();
+            monsterPeekGroup.position.set(-3.65, 0, -6.0);
+            monsterPeekGroup.visible = false;
+
+            const monsterFallback = new THREE.Group();
+            const mBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.15, 0.4), new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.9 }));
+            mBody.position.y = 1.075;
+            const mEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.07), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+            mEyeL.position.set(0.25, 1.9, 0.1);
+            const mEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.07), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+            mEyeR.position.set(0.25, 1.9, -0.05);
+            monsterFallback.add(mBody, mEyeL, mEyeR);
+            monsterPeekGroup.add(monsterFallback);
+
+            if (typeof THREE.FBXLoader !== 'undefined') {
+                const texLoader = new THREE.TextureLoader();
+                const mTexture = texLoader.load('Character_Monster.png');
+                const fbxLoader = new THREE.FBXLoader();
+                fbxLoader.load('Character_Monster.fbx', (mObj) => {
+                    mObj.traverse(c => {
+                        if (c.isMesh) {
+                            c.material = new THREE.MeshStandardMaterial({ map: mTexture, roughness: 0.75 });
+                            c.frustumCulled = false;
+                        }
+                    });
+                    mObj.updateMatrixWorld(true);
+                    const b = new THREE.Box3().setFromObject(mObj);
+                    const s = new THREE.Vector3();
+                    b.getSize(s);
+                    const maxDim = Math.max(s.x, s.y, s.z);
+                    const sc = maxDim > 0 ? (2.2 / maxDim) : 1; // Tinggi menjulang 2.2m
+                    mObj.scale.set(sc, sc, sc);
+                    mObj.updateMatrixWorld(true);
+                    const sb = new THREE.Box3().setFromObject(mObj);
+                    mObj.position.set(0, -sb.min.y, 0);
+                    mObj.rotation.y = Math.PI / 2;
+                    monsterPeekGroup.remove(monsterFallback);
+                    monsterPeekGroup.add(mObj);
+                }, undefined, () => {});
+            }
+            currentRoomGroup.add(monsterPeekGroup);
+
+            // Tangga turun kembali ke Lobi
             const downStair = createBox(1.4, 2.3, 0.2, 0x0284c7, 1.8, 1.15, 3.85, "turun_lobi", false, "Tangga Turun ke Lobi");
             interactables.push(downStair);
 
+            // Pintu-pintu kamar lainnya
             const roomZPositions = [-1, -6, -11, -16];
             roomZPositions.forEach((zPos, idx) => {
-                if (idx === 1) {
-                    // Kamar 203 (Kamar Horor): Dibuat dengan kusein/kedalaman ruangan gelap di baliknya
-                    const darkRoomBack = createBox(1.8, 2.2, 1.8, 0x020205, -3.9, 1.1, zPos + 0.6); // Ruangan gelap di balik pintu
-                    const doorPivot = new THREE.Group();
-                    doorPivot.position.set(-2.95, 0, zPos + 0.6);
-                    const dMesh = new THREE.Mesh(
-                        new THREE.BoxGeometry(0.14, 2.2, 1.2),
-                        new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.7 })
-                    );
-                    dMesh.position.set(0, 1.1, -0.6);
-                    dMesh.name = "pintu_kamar_horor";
-                    dMesh.userData.label = "Kamar 203";
-                    doorPivot.add(dMesh);
-                    currentRoomGroup.add(doorPivot);
-                    interactables.push(dMesh);
-                    hauntedDoorMesh = doorPivot;
-
-                    // Sosok Monster Baru: Character_Monster.fbx (lebih tinggi & menyeramkan)
-                    monsterPeekGroup = new THREE.Group();
-                    monsterPeekGroup.position.set(-3.7, 0, zPos + 0.3);
-                    monsterPeekGroup.visible = false;
-
-                    const monsterFallback = new THREE.Group();
-                    const mBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.1, 0.4), new THREE.MeshStandardMaterial({ color: 0x0a0a0e, roughness: 0.9 }));
-                    mBody.position.y = 1.05;
-                    const mEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.07), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
-                    mEyeL.position.set(0.25, 1.85, 0.1);
-                    const mEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.07), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
-                    mEyeR.position.set(0.25, 1.85, -0.05);
-                    monsterFallback.add(mBody, mEyeL, mEyeR);
-                    monsterPeekGroup.add(monsterFallback);
-
-                    if (typeof THREE.FBXLoader !== 'undefined') {
-                        const texLoader = new THREE.TextureLoader();
-                        const mTexture = texLoader.load('Character_Monster.jpg', undefined, undefined, () => {});
-                        const fbxLoader = new THREE.FBXLoader();
-                        fbxLoader.load('Character_Monster.fbx', (mObj) => {
-                            mObj.traverse(c => {
-                                if (c.isMesh) {
-                                    c.material = new THREE.MeshStandardMaterial({ map: mTexture, roughness: 0.75 });
-                                    c.frustumCulled = false;
-                                }
-                            });
-                            const b = new THREE.Box3().setFromObject(mObj);
-                            const s = new THREE.Vector3();
-                            b.getSize(s);
-                            const maxDim = Math.max(s.x, s.y, s.z);
-                            const sc = maxDim > 0 ? (2.1 / maxDim) : 1; // Dibuat lebih tinggi (2.1 meter)
-                            mObj.scale.set(sc, sc, sc);
-                            const sb = new THREE.Box3().setFromObject(mObj);
-                            mObj.position.set(0, -sb.min.y, 0);
-                            mObj.rotation.y = Math.PI / 2;
-                            monsterPeekGroup.remove(monsterFallback);
-                            monsterPeekGroup.add(mObj);
-                        }, undefined, () => {});
-                    }
-
-                    currentRoomGroup.add(monsterPeekGroup);
-                } else {
+                if (idx !== 1) {
                     const leftDoor = createBox(0.14, 2.2, 1.2, 0x5c2d16, -2.88, 1.1, zPos, "pintu_hotel", false, `Kamar 20${idx*2 + 1}`);
                     interactables.push(leftDoor);
                 }
-
                 const rightDoor = createBox(0.14, 2.2, 1.2, 0x5c2d16, 2.88, 1.1, zPos, "pintu_hotel", false, `Kamar 20${idx*2 + 2}`);
                 interactables.push(rightDoor);
             });
 
+            // Tangga ke Lantai 3 (Tutup)
             for (let i = 0; i < 10; i++) {
                 createBox(2.4, 0.35, 0.55, 0x71717a, 0, 0.175 + (i*0.35), -19.2 - (i*0.45), "", false);
             }
             const stair3Block = createBox(2.6, 4, 0.25, 0x18181b, 0, 2, -19.0, "tangga_lantai3", true, "Tangga ke Lantai 3 (Ditutup)");
             interactables.push(stair3Block);
 
-            const noda1 = createBox(1.0, 0.04, 1.0, 0x050505, -0.8, 0.02, -2.5, "noda_lantai2", false, "Noda Karpet");
-            const noda2 = createBox(1.0, 0.04, 1.0, 0x050505, 0.7, 0.02, -9.5, "noda_lantai2", false, "Noda Karpet");
-            const noda3 = createBox(1.0, 0.04, 1.0, 0x050505, -0.5, 0.02, -15.0, "noda_lantai2", false, "Noda Karpet");
-            interactables.push(noda1, noda2, noda3);
-
-            attachHeldItem("mop");
             camera.position.set(0, PLAYER_EYE_HEIGHT, 2.2);
             rotationY = 0;
             rotationX = 0;
 
-            missionText.innerText = "Misi: Bersihkan lorong Lantai 2 (0/3)";
+            if (currentDay === 2) {
+                const noda1 = createBox(1.0, 0.04, 1.0, 0x050505, -0.8, 0.02, -2.5, "noda_lantai2", false, "Noda Karpet");
+                const noda2 = createBox(1.0, 0.04, 1.0, 0x050505, 0.7, 0.02, -9.5, "noda_lantai2", false, "Noda Karpet");
+                const noda3 = createBox(1.0, 0.04, 1.0, 0x050505, -0.5, 0.02, -15.0, "noda_lantai2", false, "Noda Karpet");
+                interactables.push(noda1, noda2, noda3);
+
+                attachHeldItem("mop");
+                missionText.innerText = "Misi: Bersihkan lorong Lantai 2 (0/3)";
+                startDialog([
+                    { speaker: "Arif (MC)", text: "Suasana Lantai 2 sepi banget, kayak lorong hotel tua..." },
+                    { speaker: "Arif (MC)", text: "Tangga ke Lantai 3 di ujung sana juga ditutup rapat. Ya udah, fokus pel 3 noda di lorong ini aja." }
+                ]);
+            } else if (currentDay === 3) {
+                vignetteEl.classList.add('panic');
+                missionText.innerText = "Misi: Buka pintu Kamar 203 dengan kunci cadangan.";
+                startDialog([
+                    { speaker: "Arif (MC)", text: "Sekarang saatnya buka Kamar 203... Pelan-pelan saja." }
+                ]);
+            }
+        }
+
+        // ==========================================
+        // SCENE 6: RUANG ARSIP (DAY 3)
+        // ==========================================
+        function loadScene6_RuangArsip() {
+            currentSceneName = 'Ruang Arsip';
+            currentDay = 3;
+            unlockStage('day3_arsip');
+            scene.remove(currentRoomGroup);
+            currentRoomGroup = new THREE.Group();
+            scene.add(currentRoomGroup);
+            interactables = [];
+            collisionBoxes = [];
+            receptionistModel = null;
+            receptionistHeadBone = null;
+            isHoldingPaper = false;
+            papersFiled = 0;
+            hasKey203 = false;
+            clearHeldItem();
+
+            scene.background = new THREE.Color(0x09090d);
+            scene.fog = new THREE.FogExp2(0x09090d, 0.055);
+            pointLight.position.set(0, 3.2, 0);
+            pointLight.intensity = 1.1;
+
+            createBox(10, 0.1, 10, 0x1e293b, 0, -0.05, 0);
+            createBox(10, 0.1, 10, 0x0f172a, 0, 3.65, 0);
+            createBox(10, 3.6, 0.2, 0x334155, 0, 1.8, -5, "", true);
+            createBox(10, 3.6, 0.2, 0x334155, 0, 1.8, 5, "", true);
+            createBox(0.2, 3.6, 10, 0x334155, -5, 1.8, 0, "", true);
+            createBox(0.2, 3.6, 10, 0x334155, 5, 1.8, 0, "", true);
+
+            const exitArchiveDoor = createBox(1.2, 2.2, 0.15, 0x0284c7, 0, 1.1, 4.85, "keluar_arsip", false, "Pintu Keluar Ruang Arsip");
+            interactables.push(exitArchiveDoor);
+
+            // Banyak Lemari Arsip Besi Berjejer
+            for (let x = -3.2; x <= 3.2; x += 2.1) {
+                createBox(1.2, 2.3, 0.75, 0x475569, x, 1.15, -4.3, "", true);
+                createBox(1.1, 0.05, 0.77, 0x1e293b, x, 1.15, -4.3);
+                createBox(1.1, 0.05, 0.77, 0x1e293b, x, 1.75, -4.3);
+            }
+            createBox(0.75, 2.3, 3.5, 0x475569, -4.3, 1.15, -1.0, "", true);
+            createBox(0.75, 2.3, 3.5, 0x475569, 4.3, 1.15, -1.0, "", true);
+
+            // Lemari Arsip Utama (Target menyimpan 3 kertas)
+            const fileCabinetTarget = createBox(3.4, 2.3, 0.9, 0x64748b, 0, 1.15, -4.2, "lemari_arsip", false, "Lemari Arsip");
+            interactables.push(fileCabinetTarget);
+
+            // 3 Kertas Berkas Berserakan di Lantai
+            const p1 = createBox(0.45, 0.03, 0.55, 0xf8fafc, -2.0, 0.02, 1.2, "kertas_arsip", false, "Berkas Arsip");
+            const p2 = createBox(0.45, 0.03, 0.55, 0xf8fafc, 1.8, 0.02, -0.5, "kertas_arsip", false, "Berkas Arsip");
+            const p3 = createBox(0.45, 0.03, 0.55, 0xf8fafc, -0.6, 0.02, -2.0, "kertas_arsip", false, "Berkas Arsip");
+            interactables.push(p1, p2, p3);
+
+            camera.position.set(0, PLAYER_EYE_HEIGHT, 3.5);
+            rotationY = 0;
+            rotationX = 0;
+
+            missionText.innerText = "Misi: Kembalikan berkas ke lemari arsip (0/3)";
             startDialog([
-                { speaker: "Arif (MC)", text: "Suasana Lantai 2 sepi banget, kayak lorong hotel tua..." },
-                { speaker: "Arif (MC)", text: "Tangga ke Lantai 3 di ujung sana juga ditutup rapat. Ya udah, fokus pel 3 noda di lorong ini aja." }
+                { speaker: "Arif (MC)", text: "Ruang arsipnya penuh lemari tua dan berdebu..." },
+                { speaker: "Arif (MC)", text: "Ada 3 tumpukan kertas berkas berserakan di lantai. Harus kukembalikan satu-satu ke lemari arsip depan." }
             ]);
         }
 
         // ==========================================
-        // CROSSHAIR & TRACKING KEPALA RESEPSIONIS SAJA
+        // DETEKSI CROSSHAIR, TRACKING KEPALA, & JUMP SCARE
         // ==========================================
         function updateCrosshairTarget() {
-            if (isEnding || isPaused || !isGameStarted || isCleaningAnim) return;
+            if (isEnding || isPaused || !isGameStarted || isCleaningAnim || isCameraLocked) return;
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
             const intersects = raycaster.intersectObjects(interactables, false);
 
@@ -1275,7 +1490,8 @@
                 targetLabel.style.display = 'none';
             }
 
-            if (currentSceneName === 'Lantai 2' && horrorPeekActive && hauntedDoorMesh) {
+            // Day 2: Cek jika hantu mengintip di Kamar 203 dan MC menoleh ke arahnya
+            if (currentSceneName === 'Lantai 2' && currentDay === 2 && horrorPeekActive && hauntedDoorMesh) {
                 const camDir = new THREE.Vector3();
                 camera.getWorldDirection(camDir);
                 const toDoor = new THREE.Vector3().subVectors(hauntedDoorMesh.position, camera.position).normalize();
@@ -1284,20 +1500,21 @@
                 if (dot > 0.65) {
                     horrorPeekActive = false;
                     isFlickering = false;
+                    vignetteEl.classList.remove('panic');
                     pointLight.intensity = 1.1;
 
                     let closeProgress = 0;
                     function slamHauntedDoor() {
                         closeProgress += 0.12;
                         if (closeProgress < 1) {
-                            hauntedDoorMesh.rotation.y = -0.55 * (1 - closeProgress);
+                            hauntedDoorMesh.rotation.y = -0.65 * (1 - closeProgress);
                             requestAnimationFrame(slamHauntedDoor);
                         } else {
                             hauntedDoorMesh.rotation.y = 0;
                             if (monsterPeekGroup) monsterPeekGroup.visible = false;
                             playHorrorSound('slam');
                             startDialog([
-                                { speaker: "Arif (MC)", text: "APA ITU TADI?! Ada yang ngintip dari balik pintu Kamar 203?!" },
+                                { speaker: "Arif (MC)", text: "APA ITU TADI?! Sosok tinggi besar ngintip dari dalam Kamar 203?!" },
                                 { speaker: "Arif (MC)", text: "Pintunya langsung nutup sendiri... Coba cek pintunya!" }
                             ]);
                         }
@@ -1307,27 +1524,30 @@
             }
         }
 
-        // HANYA KEPALA YANG MENOLEH, BADAN TETAP LURUS KE DEPAN MEJA
         function updateReceptionistTracking() {
             if (!receptionistModel) return;
 
-            // Badan dikunci kaku menghadap lurus ke depan (Y = 0)
-            receptionistModel.rotation.y = 0;
+            // Badan tetap menghadap lurus ke depan meja sesuai rotasi dasar model
+            const baseRot = receptionistModel.userData.baseRotY !== undefined ? receptionistModel.userData.baseRotY : (-Math.PI / 2);
+            receptionistModel.rotation.y = baseRot;
 
-            // Kepala/Leher menoleh halus melacak posisi pemain di lobi
+            // Hanya tulang kepala yang menoleh mengikuti arah pemain di lobi
             if (receptionistHeadBone) {
                 const dx = camera.position.x - receptionistModel.position.x;
                 const dz = camera.position.z - receptionistModel.position.z;
-                const targetAngleY = Math.atan2(dx, dz);
-                const clampedHeadY = Math.max(-0.75, Math.min(0.75, targetAngleY));
-                receptionistHeadBone.rotation.y += (clampedHeadY - receptionistHeadBone.rotation.y) * 0.08;
+                const worldAngleToPlayer = Math.atan2(dx, dz);
+                const clampedHeadY = Math.max(-0.75, Math.min(0.75, worldAngleToPlayer));
+                receptionistHeadBone.rotation.y += (clampedHeadY - receptionistHeadBone.rotation.y) * 0.1;
             }
         }
 
+        // ==========================================
+        // INTERAKSI AKSI SEMUA SCENE
+        // ==========================================
         const btnInteract = document.getElementById('btnInteract');
 
         function handleInteractAction() {
-            if (isEnding || isPaused || !isGameStarted || isCleaningAnim) return;
+            if (isEnding || isPaused || !isGameStarted || isCleaningAnim || isCameraLocked) return;
 
             btnInteract.classList.add('pressed');
             setTimeout(() => btnInteract.classList.remove('pressed'), 120);
@@ -1354,6 +1574,7 @@
 
             const name = closestObj.name;
 
+            // --- SCENE 1: KOS ---
             if (currentSceneName === 'Kamar Kos') {
                 if (name === "kamar_mandi" && missionStep === 0) {
                     fadeTransition(() => {
@@ -1371,6 +1592,7 @@
                     fadeTransition(() => { loadScene2_LuarGedung(false); });
                 }
             }
+            // --- SCENE 2: LUAR GEDUNG ---
             else if (currentSceneName === 'Depan Kantor') {
                 if (name === "masuk_gedung") {
                     fadeTransition(() => { loadScene3_DalamGedung("entrance"); });
@@ -1392,6 +1614,7 @@
                     }
                 }
             }
+            // --- SCENE 3: DALAM GEDUNG (LOBI) ---
             else if (currentSceneName === 'Dalam Gedung') {
                 if (name === "resepsionis") {
                     if (currentDay === 1) {
@@ -1401,11 +1624,11 @@
                             missionStep = 23;
                             missionText.innerText = "Misi: Bereskan 5 dus di gudang ujung lorong kanan.";
                             startDialog([
-                                { speaker: "Arif (MC)", text: "Permisi! Tadi waktu saya ngepel di Lantai 2, lampu berkedip lalu ada yang ngintip dari balik pintu Kamar 203!" },
+                                { speaker: "Arif (MC)", text: "Permisi! Tadi waktu saya ngepel di Lantai 2, lampu berkedip lalu ada sosok tinggi ngintip dari balik pintu Kamar 203!" },
                                 { speaker: "Resepsionis", text: "...Kamar 203?" },
                                 { speaker: "Resepsionis", text: "Kamar itu sudah lama kosong dan dikunci rapat. Lagi tidak bisa dipakai oleh siapa pun." },
                                 { speaker: "Resepsionis", text: "Kamu cuma kecapekan saja. Sekarang langsung ke gudang ujung lorong kanan, rapikan 5 dus kiriman baru sebelum pulang." },
-                                { speaker: "Arif (MC)", text: "(Kosong...? Padahal jelas-jelas tadi ada mata yang ngintip...) Baiklah, saya ke gudang sekarang." }
+                                { speaker: "Arif (MC)", text: "(Kosong...? Padahal jelas-jelas tadi ada yang ngintip...) Baiklah, saya ke gudang sekarang." }
                             ]);
                         } else if (missionStep === 23) {
                             startDialog([{ speaker: "Resepsionis", text: "Gudang ada di ujung lorong kanan. Rapikan 5 dusnya lalu kamu boleh pulang." }]);
@@ -1414,27 +1637,51 @@
                         } else {
                             startDialog([{ speaker: "Resepsionis", text: "Tangga ke Lantai 2 ada di sebelah kiri lobi." }]);
                         }
+                    } else if (currentDay === 3) {
+                        if (missionStep === 31) {
+                            startDialog([{ speaker: "Resepsionis", text: "Ruang arsip ada di lorong kanan tepat di sebelah pintu gudang." }]);
+                        } else if (missionStep === 33) {
+                            startDialog([{ speaker: "Resepsionis", text: "Cepat selesaikan merapikan dus di gudang ujung lorong kanan." }]);
+                        } else if (missionStep === 34) {
+                            missionStep = 35;
+                            missionText.innerText = "Misi: Keluar gedung untuk pulang (Day 3 Selesai).";
+                            startDialog([
+                                { speaker: "Arif (MC)", text: "Pak, semua dus di gudang sudah beres. Saya izin pulang dulu." },
+                                { speaker: "Resepsionis", text: "Bagus, Arif. Sampai ketemu besok malam di malam penentuan..." },
+                                { speaker: "Arif (MC)", text: "(Malam penentuan...? Apa maksudnya?) Baik Pak, permisi." }
+                            ]);
+                        }
                     }
                 } else if (name === "tangga_lantai2") {
                     if (currentDay === 1) {
                         startDialog([{ speaker: "Arif (MC)", text: "Tangga ke Lantai 2 masih ditutup rapat. Belum boleh naik." }]);
                     } else if (currentDay === 2) {
-                        if (missionStep === 21) {
+                        if (missionStep === 21) fadeTransition(() => { loadScene5_Lantai2(); });
+                        else startDialog([{ speaker: "Arif (MC)", text: "Tugas di Lantai 2 sudah selesai." }]);
+                    } else if (currentDay === 3) {
+                        if (missionStep === 32 && hasKey203) {
                             fadeTransition(() => { loadScene5_Lantai2(); });
+                        } else if (missionStep >= 33) {
+                            startDialog([{ speaker: "Arif (MC)", text: "Nggak berani naik ke atas lagi... Mending cepat beresin gudang dan pulang." }]);
                         } else {
-                            startDialog([{ speaker: "Arif (MC)", text: "Tugas di Lantai 2 sudah selesai." }]);
+                            startDialog([{ speaker: "Arif (MC)", text: "Kerjakan tugas di Ruang Arsip dulu." }]);
                         }
+                    }
+                } else if (name === "pintu_arsip") {
+                    if (currentDay === 3 && missionStep === 31) {
+                        fadeTransition(() => { loadScene6_RuangArsip(); });
+                    } else if (currentDay === 3 && missionStep >= 32) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Berkas di Ruang Arsip sudah rapi semua." }]);
+                    } else {
+                        startDialog([{ speaker: "Arif (MC)", text: "Pintu Ruang Arsip terkunci rapat." }]);
                     }
                 } else if (name === "pintu_kunci") {
                     startDialog([{ speaker: "Arif (MC)", text: "Pintunya terkunci." }]);
                 } else if (name === "pintu_gudang") {
-                    if (currentDay === 1 && missionStep === 4) {
-                        fadeTransition(() => { loadScene4_Gudang(); });
-                    } else if (currentDay === 2 && missionStep === 23) {
-                        fadeTransition(() => { loadScene4_Gudang(); });
-                    } else {
-                        startDialog([{ speaker: "Arif (MC)", text: "Belum ada tugas di gudang." }]);
-                    }
+                    if (currentDay === 1 && missionStep === 4) fadeTransition(() => { loadScene4_Gudang(); });
+                    else if (currentDay === 2 && missionStep === 23) fadeTransition(() => { loadScene4_Gudang(); });
+                    else if (currentDay === 3 && missionStep === 33) fadeTransition(() => { loadScene4_Gudang(); });
+                    else startDialog([{ speaker: "Arif (MC)", text: "Belum ada tugas di gudang." }]);
                 }
                 else if (name === "noda_lantai" && currentDay === 1 && missionStep === 5) {
                     isCleaningAnim = true;
@@ -1447,9 +1694,7 @@
                     function animateMopSweep() {
                         let elapsed = Date.now() - startTime;
                         if (elapsed < 2000) {
-                            if (heldItemMesh) {
-                                heldItemMesh.rotation.y = Math.sin(elapsed * 0.015) * 0.35;
-                            }
+                            if (heldItemMesh) heldItemMesh.rotation.y = Math.sin(elapsed * 0.015) * 0.35;
                             requestAnimationFrame(animateMopSweep);
                         } else {
                             if (heldItemMesh) heldItemMesh.rotation.y = 0;
@@ -1493,23 +1738,17 @@
                 }
                 else if (name === "pintu_keluar_gedung") {
                     if (currentDay === 1) {
-                        if (missionStep === 6 || missionStep === 7) {
-                            fadeTransition(() => { loadScene1_Kos(true); });
-                        } else if (missionStep === 8 && hasTrashBag) {
-                            fadeTransition(() => { loadScene2_LuarGedung(true); });
-                        } else if (missionStep === 9) {
-                            startDialog([{ speaker: "Arif (MC)", text: "Baca dulu surat di atas meja resepsionis sebelum pulang!" }]);
-                        } else if (missionStep === 10) {
-                            showFinalEndingScreen("HARI 1 SELESAI\n\n(Pekerjaan Hari Pertama Berhasil)", true, true);
-                        } else {
-                            startDialog([{ speaker: "Arif (MC)", text: "Kerjaan hari ini belum selesai, belum waktunya pulang." }]);
-                        }
+                        if (missionStep === 6 || missionStep === 7) fadeTransition(() => { loadScene1_Kos(true); });
+                        else if (missionStep === 8 && hasTrashBag) fadeTransition(() => { loadScene2_LuarGedung(true); });
+                        else if (missionStep === 9) startDialog([{ speaker: "Arif (MC)", text: "Baca dulu surat di atas meja resepsionis sebelum pulang!" }]);
+                        else if (missionStep === 10) showFinalEndingScreen("HARI 1 SELESAI\n\n(Pekerjaan Hari Pertama Berhasil)", true, 2);
+                        else startDialog([{ speaker: "Arif (MC)", text: "Kerjaan hari ini belum selesai, belum waktunya pulang." }]);
                     } else if (currentDay === 2) {
-                        if (missionStep === 24) {
-                            showFinalEndingScreen("HARI 2 SELESAI\n\n(Shift Lantai 2 Berhasil)", true, false);
-                        } else {
-                            startDialog([{ speaker: "Arif (MC)", text: "Pekerjaan malam ini belum selesai." }]);
-                        }
+                        if (missionStep === 24) showFinalEndingScreen("HARI 2 SELESAI\n\n(Shift Lantai 2 Berhasil)", true, 3);
+                        else startDialog([{ speaker: "Arif (MC)", text: "Pekerjaan malam ini belum selesai." }]);
+                    } else if (currentDay === 3) {
+                        if (missionStep === 35) showFinalEndingScreen("HARI 3 SELESAI\n\n(Bersiap Menuju Malam Penentuan Day 4)", true, 0);
+                        else startDialog([{ speaker: "Arif (MC)", text: "Selesaikan tugas dan lapor ke Resepsionis dulu sebelum pulang!" }]);
                     }
                 }
                 else if (name === "surat_meja" && currentDay === 1 && missionStep === 9) {
@@ -1522,6 +1761,7 @@
                     });
                 }
             }
+            // --- SCENE 4: GUDANG ---
             else if (currentSceneName === 'Dalam Gudang') {
                 if (name === "alat_pel") {
                     if (isHoldingBox) {
@@ -1529,9 +1769,7 @@
                         return;
                     }
                     hasMop = true;
-                    if (closestObj.parent && closestObj.parent.name === "alat_pel") {
-                        currentRoomGroup.remove(closestObj.parent);
-                    }
+                    if (closestObj.parent && closestObj.parent.name === "alat_pel") currentRoomGroup.remove(closestObj.parent);
                     interactables = interactables.filter(item => item !== closestObj);
                     targetLabel.style.display = 'none';
                     attachHeldItem("mop");
@@ -1588,28 +1826,100 @@
                     } else if (currentDay === 1 && !hasMop) {
                         startDialog([{ speaker: "Arif (MC)", text: "Ambil alat pel di pojok gudang dulu sebelum keluar!" }]);
                     } else {
-                        if (currentDay === 1) {
-                            missionStep = 5;
-                            fadeTransition(() => { loadScene3_DalamGedung("warehouse"); });
-                        } else {
-                            missionStep = 24;
-                            fadeTransition(() => { loadScene3_DalamGedung("warehouse"); });
-                        }
+                        if (currentDay === 1) missionStep = 5;
+                        else if (currentDay === 2) missionStep = 24;
+                        else if (currentDay === 3) missionStep = 34;
+                        fadeTransition(() => { loadScene3_DalamGedung("warehouse"); });
                     }
                 }
             }
+            // --- SCENE 5: LANTAI 2 (DAY 2 & DAY 3) ---
             else if (currentSceneName === 'Lantai 2') {
                 if (name === "tangga_lantai3") {
                     startDialog([{ speaker: "Arif (MC)", text: "Tangga menuju Lantai 3 dikunci rapat. Tidak bisa dinaiki." }]);
                 } else if (name === "pintu_hotel") {
                     startDialog([{ speaker: "Arif (MC)", text: "Pintu kamar terkunci." }]);
                 } else if (name === "pintu_kamar_horor") {
-                    if (horrorPeekActive) {
-                        startDialog([{ speaker: "Arif (MC)", text: "Pintunya terbuka sedikit... ada yang mengintip!" }]);
-                    } else {
-                        startDialog([{ speaker: "Arif (MC)", text: "Terkunci rapat dari dalam! Padahal tadi jelas-jelas pintu Kamar 203 ini kebuka dan ada yang ngintip..." }]);
+                    if (currentDay === 2) {
+                        if (horrorPeekActive) startDialog([{ speaker: "Arif (MC)", text: "Pintunya terbuka sedikit... ada sosok yang mengintip dari dalam!" }]);
+                        else startDialog([{ speaker: "Arif (MC)", text: "Terkunci rapat dari dalam! Padahal tadi jelas-jelas pintu Kamar 203 ini kebuka dan ada yang ngintip..." }]);
+                    } else if (currentDay === 3) {
+                        if (!door203OpenedDay3 && hasKey203) {
+                            // BUKA PINTU KAMAR 203
+                            door203OpenedDay3 = true;
+                            insideRoom203 = true;
+                            clearHeldItem();
+                            hauntedDoorMesh.rotation.y = -1.45; // Pintu terbuka lebar ke dalam
+                            closestObj.userData.label = "Tutup Pintu Kamar 203";
+                            playHorrorSound('slam');
+                            missionText.innerText = "Misi: Periksa dalam Kamar 203 lalu keluar & tutup pintu.";
+                            startDialog([
+                                { speaker: "Arif (MC)", text: "*Ceklek...* Kuncinya cocok! Pintunya kebuka..." },
+                                { speaker: "Arif (MC)", text: "Coba masuk dan periksa ke dalam ruangan ini." }
+                            ]);
+                        } else if (door203OpenedDay3) {
+                            // Pastikan Arif berada di luar lorong saat menutup pintu
+                            if (camera.position.x < -2.9) {
+                                startDialog([{ speaker: "Arif (MC)", text: "Keluar ke lorong dulu sebelum menutup pintunya!" }]);
+                                return;
+                            }
+
+                            // TUTUP PINTU + JUMP SCARE RESEPSIONIS DI BELAKANG!
+                            isCameraLocked = true;
+                            targetLabel.style.display = 'none';
+                            vignetteEl.classList.remove('panic');
+
+                            // Posisikan kamera menghadap pintu Kamar 203 sambil menutup
+                            camera.position.set(-1.6, PLAYER_EYE_HEIGHT, -6.0);
+                            rotationY = Math.PI / 2;
+                            rotationX = 0;
+
+                            let closeStep = 0;
+                            function closeAndTurnScare() {
+                                closeStep += 0.08;
+                                if (closeStep <= 1) {
+                                    hauntedDoorMesh.rotation.y = -1.45 * (1 - closeStep);
+                                    requestAnimationFrame(closeAndTurnScare);
+                                } else {
+                                    hauntedDoorMesh.rotation.y = 0;
+                                    // Munculkan Resepsionis tepat di belakang punggung Arif di lorong!
+                                    spawnReceptionist(0.3, -6.0, Math.PI);
+                                    playHorrorSound('scare');
+
+                                    // Putar kamera cepat 180 derajat menghadap Resepsionis!
+                                    let turnProgress = 0;
+                                    function fastSnapTurn() {
+                                        turnProgress += 0.14;
+                                        if (turnProgress < 1) {
+                                            rotationY = (Math.PI / 2) - (Math.PI * turnProgress);
+                                            requestAnimationFrame(fastSnapTurn);
+                                        } else {
+                                            rotationY = -Math.PI / 2;
+                                            isCameraLocked = false;
+                                            missionStep = 33;
+                                            missionText.innerText = "Misi: Turun ke lobi dan bersihkan gudang.";
+                                            startDialog([
+                                                { speaker: "Resepsionis", text: "Lagi apa, Rif?" },
+                                                { speaker: "Arif (MC)", text: "ASTAGHFIRULLAH!! P-Pak?! Sejak kapan Bapak berdiri di belakang saya?!" },
+                                                { speaker: "Arif (MC)", text: "S-saya... lagi beres-beres biasa aja Pak, ngecek lorong!" },
+                                                { speaker: "Resepsionis", text: "...Ya sudah. Lanjut sekalian bersihkan 6 dus di gudang bawah ya, sebelum kamu pulang." },
+                                                { speaker: "Arif (MC)", text: "(Jantungku mau copot... dia muncul tanpa suara langkah kaki sama sekali!) B-baik Pak, saya turun ke gudang sekarang!" }
+                                            ], () => {
+                                                // Resepsionis menghilang kembali saat Arif berjalan turun
+                                                if (receptionistModel) {
+                                                    currentRoomGroup.remove(receptionistModel);
+                                                    receptionistModel = null;
+                                                }
+                                            });
+                                        }
+                                    }
+                                    fastSnapTurn();
+                                }
+                            }
+                            closeAndTurnScare();
+                        }
                     }
-                } else if (name === "noda_lantai2") {
+                } else if (name === "noda_lantai2" && currentDay === 2) {
                     isCleaningAnim = true;
                     targetLabel.style.display = 'none';
                     missionText.innerText = "Sedang mengepel karpet...";
@@ -1620,9 +1930,7 @@
                     function animateMopLantai2() {
                         let elapsed = Date.now() - startTime;
                         if (elapsed < 1800) {
-                            if (heldItemMesh) {
-                                heldItemMesh.rotation.y = Math.sin(elapsed * 0.015) * 0.35;
-                            }
+                            if (heldItemMesh) heldItemMesh.rotation.y = Math.sin(elapsed * 0.015) * 0.35;
                             requestAnimationFrame(animateMopLantai2);
                         } else {
                             if (heldItemMesh) heldItemMesh.rotation.y = 0;
@@ -1636,8 +1944,9 @@
                             if (floor2NodaCleaned === 2) {
                                 isFlickering = true;
                                 horrorPeekActive = true;
+                                vignetteEl.classList.add('panic');
                                 playHorrorSound('scare');
-                                if (hauntedDoorMesh) hauntedDoorMesh.rotation.y = -0.55;
+                                if (hauntedDoorMesh) hauntedDoorMesh.rotation.y = -0.65;
                                 if (monsterPeekGroup) monsterPeekGroup.visible = true;
 
                                 startDialog([
@@ -1655,10 +1964,67 @@
                     }
                     animateMopLantai2();
                 } else if (name === "turun_lobi") {
-                    if (floor2NodaCleaned < 3) {
+                    if (currentDay === 2 && floor2NodaCleaned < 3) {
                         startDialog([{ speaker: "Arif (MC)", text: "Selesaikan dulu membersihkan 3 noda di lorong Lantai 2 ini." }]);
+                    } else if (currentDay === 3 && missionStep < 33) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Buka dan periksa Kamar 203 dulu!" }]);
                     } else {
                         fadeTransition(() => { loadScene3_DalamGedung("stairs"); });
+                    }
+                }
+            }
+            // --- SCENE 6: RUANG ARSIP (DAY 3) ---
+            else if (currentSceneName === 'Ruang Arsip') {
+                if (name === "kertas_arsip") {
+                    if (isHoldingPaper) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Simpan dulu berkas yang lagi kupegang ke lemari arsip!" }]);
+                    } else {
+                        isHoldingPaper = true;
+                        currentRoomGroup.remove(closestObj);
+                        interactables = interactables.filter(item => item !== closestObj);
+                        targetLabel.style.display = 'none';
+                        attachHeldItem("paper");
+                        missionText.innerText = `Misi: Simpan berkas ke lemari arsip (${papersFiled}/3)`;
+                    }
+                } else if (name === "lemari_arsip") {
+                    if (!isHoldingPaper) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Ambil kertas berkas yang berserakan di lantai dulu." }]);
+                    } else {
+                        isHoldingPaper = false;
+                        clearHeldItem();
+                        papersFiled++;
+                        missionText.innerText = `Misi: Kembalikan berkas ke lemari arsip (${papersFiled}/3)`;
+
+                        if (papersFiled >= 3) {
+                            // Munculkan Kunci Cadangan Kamar 203 di lantai dekat pintu keluar arsip!
+                            const keyMesh = createBox(0.22, 0.04, 0.12, 0xfacc15, 0.4, 0.02, 3.8, "kunci_203", false, "Kunci Cadangan (203)");
+                            interactables.push(keyMesh);
+                            missionText.innerText = "Misi: Ambil benda berkilau di dekat pintu keluar arsip.";
+                            startDialog([
+                                { speaker: "Arif (MC)", text: "Semua 3 tumpukan berkas sudah tersusun rapi di lemari arsip." },
+                                { speaker: "Arif (MC)", text: "Eh, apa tuh yang berkilau di lantai dekat pintu keluar?" }
+                            ]);
+                        }
+                    }
+                } else if (name === "kunci_203") {
+                    hasKey203 = true;
+                    currentRoomGroup.remove(closestObj);
+                    interactables = interactables.filter(item => item !== closestObj);
+                    targetLabel.style.display = 'none';
+                    attachHeldItem("key");
+                    missionStep = 32;
+                    missionText.innerText = "Misi: Keluar Ruang Arsip dan cek Kamar 203 di Lantai 2.";
+                    startDialog([
+                        { speaker: "Arif (MC)", text: "Ini kan... kunci cadangan bertuliskan label 'KAMAR 203'?!" },
+                        { speaker: "Arif (MC)", text: "Kenapa kunci kamar terlarang itu bisa tergeletak di Ruang Arsip? Aku harus cek ke atas sekarang!" }
+                    ]);
+                } else if (name === "keluar_arsip") {
+                    if (papersFiled < 3) {
+                        startDialog([{ speaker: "Arif (MC)", text: `Kembalikan dulu semua berkas yang berserakan ke lemari (${papersFiled}/3)!` }]);
+                    } else if (!hasKey203) {
+                        startDialog([{ speaker: "Arif (MC)", text: "Ambil dulu kunci yang terjatuh di dekat pintu sebelum keluar!" }]);
+                    } else {
+                        fadeTransition(() => { loadScene3_DalamGedung("archive"); });
                     }
                 }
             }
@@ -1673,6 +2039,9 @@
             if (e.pointerType !== 'touch') handleInteractAction();
         });
 
+        // ==========================================
+        // KONTROL ANALOG & KAMERA
+        // ==========================================
         let moveForward = 0, moveSideways = 0;
         let rotationX = 0, rotationY = 0, sensitivity = 1.5;
 
@@ -1727,6 +2096,7 @@
             }
         });
         window.addEventListener('touchmove', (e) => {
+            if (isCameraLocked) return;
             for (let i = 0; i < e.changedTouches.length; i++) {
                 let t = e.changedTouches[i];
                 if (t.identifier === lookTouchId) {
@@ -1740,9 +2110,7 @@
         });
         window.addEventListener('touchend', (e) => {
             for (let i = 0; i < e.changedTouches.length; i++) {
-                if (e.changedTouches[i].identifier === lookTouchId) {
-                    lookTouchId = null;
-                }
+                if (e.changedTouches[i].identifier === lookTouchId) lookTouchId = null;
             }
         });
 
@@ -1761,23 +2129,30 @@
             requestAnimationFrame(animate);
 
             if (isGameStarted && !isPaused && !isEnding) {
-                let speed = 0.045;
-                let dir = new THREE.Vector3();
-                camera.getWorldDirection(dir);
-                dir.y = 0; dir.normalize();
-                let sideDir = new THREE.Vector3(-dir.z, 0, dir.x);
+                if (!isCameraLocked) {
+                    let speed = 0.045;
+                    let dir = new THREE.Vector3();
+                    camera.getWorldDirection(dir);
+                    dir.y = 0; dir.normalize();
+                    let sideDir = new THREE.Vector3(-dir.z, 0, dir.x);
 
-                let moveX = (dir.x * moveForward + sideDir.x * moveSideways) * speed;
-                let moveZ = (dir.z * moveForward + sideDir.z * moveSideways) * speed;
+                    let moveX = (dir.x * moveForward + sideDir.x * moveSideways) * speed;
+                    let moveZ = (dir.z * moveForward + sideDir.z * moveSideways) * speed;
 
-                let targetX = camera.position.x + moveX;
-                let targetZ = camera.position.z + moveZ;
+                    let targetX = camera.position.x + moveX;
+                    let targetZ = camera.position.z + moveZ;
 
-                if (!checkCollision(targetX, camera.position.z)) {
-                    camera.position.x = targetX;
-                }
-                if (!checkCollision(camera.position.x, targetZ)) {
-                    camera.position.z = targetZ;
+                    if (!checkCollision(targetX, camera.position.z)) camera.position.x = targetX;
+                    if (!checkCollision(camera.position.x, targetZ)) camera.position.z = targetZ;
+
+                    // Dialog otomatis saat Arif melangkah masuk ke dalam Kamar 203 di Day 3
+                    if (currentSceneName === 'Lantai 2' && currentDay === 3 && door203OpenedDay3 && insideRoom203 && camera.position.x < -3.6) {
+                        insideRoom203 = false;
+                        startDialog([
+                            { speaker: "Arif (MC)", text: "Loh...? Kosong melompong?! Nggak ada makhluk apa pun di dalam kamar ini..." },
+                            { speaker: "Arif (MC)", text: "Cuma kasur tua sama lemari berdebu. Mending langsung keluar dan tutup pintunya lagi sebelum ketahuan!" }
+                        ]);
+                    }
                 }
 
                 let euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1786,6 +2161,8 @@
 
                 if (isFlickering) {
                     pointLight.intensity = Math.random() > 0.35 ? (0.15 + Math.random() * 1.3) : 0.05;
+                    heartbeatTimer++;
+                    if (heartbeatTimer % 48 === 0) playHorrorSound('heartbeat');
                 }
 
                 updateCrosshairTarget();
